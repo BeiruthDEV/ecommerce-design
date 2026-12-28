@@ -17,7 +17,7 @@ from sqlalchemy import event, func, select, text, update
 from sqlalchemy.engine import make_url
 
 BACKEND = Path(__file__).resolve().parents[1]
-ESPERA_DA_BARREIRA = 2.0
+ESPERA_DA_BARREIRA = 1.0
 
 
 def _url_de_teste() -> str:

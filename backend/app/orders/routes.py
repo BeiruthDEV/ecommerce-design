@@ -1,12 +1,14 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
+from app.auth import require_admin
 from app.database import RecordId, get_db
 from app.orders import checkout as checkout_service
 from app.orders import service
 from app.orders.schemas import CheckoutRequest, OrderResponse, OrderStatusUpdate
 
 router = APIRouter()
+ADMIN = {"tags": ["orders"], "dependencies": [Depends(require_admin)]}
 
 
 @router.post("/checkout", response_model=OrderResponse, status_code=201, tags=["checkout"])
@@ -14,17 +16,17 @@ def checkout(payload: CheckoutRequest, db: Session = Depends(get_db)):
     return checkout_service.checkout(db, payload)
 
 
-@router.get("/orders", response_model=list[OrderResponse], tags=["orders"])
+@router.get("/orders", response_model=list[OrderResponse], **ADMIN)
 def list_orders(db: Session = Depends(get_db)):
     return service.list_orders(db)
 
 
-@router.get("/orders/{order_id}", response_model=OrderResponse, tags=["orders"])
+@router.get("/orders/{order_id}", response_model=OrderResponse, **ADMIN)
 def get_order(order_id: RecordId, db: Session = Depends(get_db)):
     return service.get_order(db, order_id)
 
 
-@router.patch("/orders/{order_id}/status", response_model=OrderResponse, tags=["orders"])
+@router.patch("/orders/{order_id}/status", response_model=OrderResponse, **ADMIN)
 def update_order_status(
     order_id: RecordId,
     payload: OrderStatusUpdate,

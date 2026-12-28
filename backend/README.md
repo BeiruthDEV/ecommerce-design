@@ -10,7 +10,7 @@ A partir da raiz do repositório:
 docker compose up --build
 ```
 
-Sobe o PostgreSQL, aplica as migrações, cadastra os produtos iniciais e inicia a API em `http://localhost:8000` (documentação em `/docs`). Para apagar também os dados: `docker compose down -v`.
+Sobe o PostgreSQL, aplica as migrações, cadastra os produtos iniciais e inicia a API em `http://localhost:8000` (documentação em `/docs`). As rotas administrativas pedem `Authorization: Bearer admin-local`. Para apagar também os dados: `docker compose down -v`.
 
 ## Testes
 
@@ -67,6 +67,7 @@ Os testes falham se um dos dois for esquecido.
 |-------|------------------|
 | `app/products` | Catálogo |
 | `app/orders` | Checkout, pedidos e status |
+| `app/stock` | Saldo e livro de movimentações |
 | `app/payments` | Meios de pagamento simulados |
 | `app/notifications` | Avisos de mudança de status |
 | `app/money.py` | Regra única de arredondamento |

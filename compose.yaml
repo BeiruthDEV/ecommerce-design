@@ -28,6 +28,7 @@ services:
     command: ["sh", "-c", "alembic upgrade head && python -m app.seed"]
     environment: &app-env
       DATABASE_URL: postgresql+psycopg://ecommerce:${POSTGRES_PASSWORD:-ecommerce}@db:5432/ecommerce
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-admin-local}
     depends_on:
       db:
         condition: service_healthy

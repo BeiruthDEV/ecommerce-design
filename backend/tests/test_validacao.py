@@ -26,13 +26,15 @@ def _pedido(**campos):
 
 @pytest.mark.parametrize("rota", ["/products", "/orders"])
 @pytest.mark.parametrize("identificador", [ACIMA_DO_LIMITE, -ACIMA_DO_LIMITE - 1])
-def test_n11_id_fora_do_limite_na_rota(cliente_sem_excecao, rota, identificador):
-    assert cliente_sem_excecao.get(f"{rota}/{identificador}").status_code == 422
+def test_n11_id_fora_do_limite_na_rota(cliente_sem_excecao, admin, rota, identificador):
+    resposta = cliente_sem_excecao.get(f"{rota}/{identificador}", headers=admin)
+
+    assert resposta.status_code == 422
 
 
-def test_n11_id_fora_do_limite_no_status(cliente_sem_excecao):
+def test_n11_id_fora_do_limite_no_status(cliente_sem_excecao, admin):
     resposta = cliente_sem_excecao.patch(
-        f"/orders/{ACIMA_DO_LIMITE}/status", json={"status": "Pago"}
+        f"/orders/{ACIMA_DO_LIMITE}/status", json={"status": "Pago"}, headers=admin
     )
 
     assert resposta.status_code == 422

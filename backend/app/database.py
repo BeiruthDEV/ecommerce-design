@@ -1,20 +1,10 @@
-import os
-from pathlib import Path
 from typing import Annotated
 
-from dotenv import load_dotenv
 from pydantic import Field
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
-BACKEND = Path(__file__).resolve().parents[1]
-
-load_dotenv(BACKEND / ".env")
-
-DATABASE_URL = os.getenv("DATABASE_URL")
-if not DATABASE_URL:
-    # Sem valor padrão: um banco errado em silêncio é pior do que não subir.
-    raise RuntimeError("Defina DATABASE_URL (veja backend/.env.example).")
+from app.config import DATABASE_URL
 
 engine = create_engine(DATABASE_URL)
 SessionLocal = sessionmaker(bind=engine, autoflush=False)

@@ -138,7 +138,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/orders/{order_id}": {
@@ -148,6 +153,11 @@
         ],
         "summary": "Get Order",
         "operationId": "get_order_orders__order_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "order_id",
@@ -192,6 +202,11 @@
         ],
         "summary": "Update Order Status",
         "operationId": "update_order_status_orders__order_id__status_patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "order_id",
@@ -261,7 +276,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/": {
@@ -339,6 +359,21 @@
             },
             "type": "array",
             "title": "Items"
+          },
+          "expected_total": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Total"
           }
         },
         "type": "object",
@@ -513,12 +548,21 @@
         ],
         "title": "OrderResponse"
       },
+      "OrderStatus": {
+        "type": "string",
+        "enum": [
+          "Pendente",
+          "Pago",
+          "Enviado",
+          "Entregue",
+          "Cancelado"
+        ],
+        "title": "OrderStatus"
+      },
       "OrderStatusUpdate": {
         "properties": {
           "status": {
-            "type": "string",
-            "pattern": "^(Pendente|Pago|Enviado|Entregue|Cancelado)$",
-            "title": "Status"
+            "$ref": "#/components/schemas/OrderStatus"
           }
         },
         "type": "object",
@@ -611,6 +655,13 @@
           "type"
         ],
         "title": "ValidationError"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "description": "Token administrativo (ADMIN_TOKEN)",
+        "scheme": "bearer"
       }
     }
   }
