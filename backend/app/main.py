@@ -1,15 +1,14 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.config.database_singleton import Base, database
-from app.routes.checkout_routes import router as checkout_router
-from app.routes.notification_routes import router as notification_router
-from app.routes.order_routes import router as order_router
-from app.routes.product_routes import router as product_router
+from app.database import Base, engine
+from app.notifications.routes import router as notification_router
+from app.orders.routes import router as order_router
+from app.products.routes import router as product_router
 
 app = FastAPI(
-    title="Mini E-commerce Design Patterns",
-    description="API academica com FastAPI demonstrando Singleton, Factory, Strategy, Observer e Facade.",
+    title="Mini E-commerce",
+    description="API de e-commerce: catalogo, checkout, pedidos e notificacoes.",
     version="1.0.0",
 )
 
@@ -21,10 +20,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-Base.metadata.create_all(bind=database.engine)
+Base.metadata.create_all(bind=engine)
 
 app.include_router(product_router)
-app.include_router(checkout_router)
 app.include_router(order_router)
 app.include_router(notification_router)
 

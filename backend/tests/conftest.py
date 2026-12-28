@@ -19,7 +19,7 @@ from sqlalchemy.orm import sessionmaker
 # as rotas recebem a sessão do PostgreSQL por dependency_overrides.
 os.environ["DATABASE_URL"] = "sqlite://"
 
-from app.config.database_singleton import Base, get_db  # noqa: E402
+from app.database import Base, get_db  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Order, OrderItem, Product  # noqa: E402
 

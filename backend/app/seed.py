@@ -1,5 +1,5 @@
-from app.config.database_singleton import Base, database
-from app.models import Notification, Order, OrderItem, Product
+from app.database import Base, SessionLocal, engine
+from app.models import Product
 
 
 PRODUCTS = [
@@ -42,8 +42,8 @@ PRODUCTS = [
 
 
 def run_seed() -> None:
-    Base.metadata.create_all(bind=database.engine)
-    db = database.SessionLocal()
+    Base.metadata.create_all(bind=engine)
+    db = SessionLocal()
     try:
         existing = db.query(Product).count()
         if existing:
