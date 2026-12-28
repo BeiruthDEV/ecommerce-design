@@ -4,7 +4,7 @@ import os
 import re
 import threading
 from contextlib import contextmanager
-from datetime import datetime, timedelta
+from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -15,6 +15,8 @@ from dotenv import load_dotenv
 from fastapi.testclient import TestClient
 from sqlalchemy import event, func, select, text, update
 from sqlalchemy.engine import make_url
+
+from tests.gateway import SEGREDO, GatewayDeTeste, assinar, evento, porta_livre
 
 BACKEND = Path(__file__).resolve().parents[1]
 ESPERA_DA_BARREIRA = 1.0
@@ -39,12 +41,21 @@ def _url_de_teste() -> str:
 # Precisa vir antes de importar o app, que cria a engine ao ser carregado.
 os.environ["DATABASE_URL"] = _url_de_teste()
 os.environ["ADMIN_TOKEN"] = TOKEN_DE_TESTE = "token-de-teste"
+PORTA_DO_GATEWAY = porta_livre()
+TIMEOUT_DO_GATEWAY = 0.3
+os.environ |= {
+    "GATEWAY_URL": f"http://127.0.0.1:{PORTA_DO_GATEWAY}",
+    "GATEWAY_TIMEOUT": str(TIMEOUT_DO_GATEWAY),
+    "WEBHOOK_SECRET": SEGREDO,
+    "RESERVATION_SECONDS": "0",
+}
 
 from app.database import Base, SessionLocal  # noqa: E402
 from app.database import engine as engine_do_app  # noqa: E402
 from app.main import app  # noqa: E402
-from app.models import Order, OrderItem, Product, StockMovement  # noqa: E402
+from app.models import Order, OrderItem, OutboxTask, Product, StockMovement  # noqa: E402
 from app.stock.service import MovementKind, record_movement  # noqa: E402
+from app.worker import expire_next_reservation, run_next_task  # noqa: E402
 
 
 @pytest.fixture(scope="session")
@@ -63,8 +74,22 @@ def engine(alembic_config):
     engine_do_app.dispose()
 
 
+@pytest.fixture(scope="session")
+def gateway_no_ar():
+    gateway = GatewayDeTeste(PORTA_DO_GATEWAY, TIMEOUT_DO_GATEWAY)
+    gateway.iniciar()
+    yield gateway
+    gateway.parar()
+
+
 @pytest.fixture
-def sessoes(engine):
+def gateway(gateway_no_ar) -> GatewayDeTeste:
+    gateway_no_ar.configurar()
+    return gateway_no_ar
+
+
+@pytest.fixture
+def sessoes(engine, gateway):
     tabelas = ", ".join(tabela.name for tabela in Base.metadata.sorted_tables)
     with engine.begin() as conexao:
         conexao.execute(text(f"TRUNCATE {tabelas} RESTART IDENTITY CASCADE"))
@@ -106,6 +131,7 @@ class Loja:
                 address="Rua A, 10",
                 payment_method="pix",
                 payment_status=payment_status,
+                reserved_until=func.now() + timedelta(minutes=30),
                 status=status,
                 subtotal=Decimal("100.00"),
                 shipping=Decimal("0.00"),
@@ -161,10 +187,39 @@ class Loja:
         with self.sessoes() as db:
             return list(db.scalars(select(Order).order_by(Order.id)))
 
-    def envelhecer_pedidos(self, dias: int) -> None:
-        """Simula a passagem do tempo recuando a criação dos pedidos."""
+    def avancar_tempo(self, **intervalo) -> None:
+        """Simula a passagem do tempo recuando todos os horários gravados."""
+        delta = timedelta(**intervalo)
         with self.sessoes.begin() as db:
-            db.execute(update(Order).values(created_at=datetime.utcnow() - timedelta(days=dias)))
+            db.execute(
+                update(Order).values(
+                    created_at=Order.created_at - delta,
+                    reserved_until=Order.reserved_until - delta,
+                )
+            )
+            db.execute(
+                update(OutboxTask).values(available_at=OutboxTask.available_at - delta)
+            )
+
+    def envelhecer_pedidos(self, dias: int) -> None:
+        """Passa o tempo com o worker no ar, como em produção."""
+        self.avancar_tempo(days=dias)
+        self.rodar_worker()
+
+    def rodar_worker(self) -> None:
+        """Executa tudo que já venceu e para, em vez de ficar em laço."""
+        while expire_next_reservation() | run_next_task():
+            pass
+
+    def tarefas_pendentes(self) -> list[str]:
+        with self.sessoes() as db:
+            return list(
+                db.scalars(
+                    select(OutboxTask.kind)
+                    .where(OutboxTask.done_at.is_(None))
+                    .order_by(OutboxTask.id)
+                )
+            )
 
 
 @pytest.fixture
@@ -177,10 +232,11 @@ def loja(sessoes):
 
 @pytest.fixture
 def comprar(sessoes):
-    def _comprar(*itens: tuple[int, int], pagamento: str = "cartao", **campos):
+    def _comprar(*itens: tuple[int, int], pagamento: str = "cartao", chave: str | None = None, **campos):
         # Um TestClient por chamada: cada compra pode vir de uma thread diferente.
         return TestClient(app).post(
             "/checkout",
+            headers={"Idempotency-Key": chave} if chave else {},
             json={
                 "customer_name": "Ana Teste",
                 "customer_email": "ana@example.com",
@@ -202,6 +258,17 @@ def mudar_status(sessoes, admin):
         )
 
     return _mudar_status
+
+
+@pytest.fixture
+def webhook(sessoes):
+    def _webhook(chave: str, status: str):
+        corpo = evento(chave, status)
+        return TestClient(app).post(
+            "/webhooks/payments", content=corpo, headers=assinar(corpo)
+        )
+
+    return _webhook
 
 
 class Disputa:

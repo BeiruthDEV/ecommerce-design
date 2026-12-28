@@ -1,8 +1,7 @@
 """Reproduz as falhas de docs/diagnostico.md.
 
-Cada teste descreve o comportamento CORRETO e, por isso, falha até a correção.
-Os marcados com falha_aberta rodam num job separado do CI, que mostra a falha sem
-bloquear. Ao corrigir, remova só a marca. Não usar skip/xfail nem afrouxar asserções.
+Cada teste descreve o comportamento correto e falhava antes da correção. Não usar
+skip/xfail nem afrouxar asserções para a suíte ficar verde.
 """
 
 from concurrent.futures import ThreadPoolExecutor
@@ -73,7 +72,6 @@ def test_falha_4b_transicao_invalida_e_recusada(loja, mudar_status, origem, paga
     assert loja.pedidos()[0].status == origem
 
 
-@pytest.mark.falha_aberta
 @pytest.mark.parametrize("pagamento", ["pix", "boleto"])
 def test_falha_5_pagamento_pendente_nao_segura_estoque_para_sempre(loja, comprar, pagamento):
     produto = loja.criar_produto(estoque=1)
