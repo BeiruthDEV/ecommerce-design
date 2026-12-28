@@ -2,6 +2,10 @@
 
 Estado do back-end no commit `e01ef69`, antes de qualquer correção. Nada em `backend/app/` foi alterado nesta fase.
 
+> Este documento é um retrato da Fase 0: caminhos, comandos e resultados valem para o commit `a20c47d`. Para rodar a versão atual, veja [`backend/README.md`](../backend/README.md).
+>
+> **Corrigidas na Fase 1:** 6, N10, N11 e N12. As demais seguem abertas.
+
 As seis falhas conhecidas foram confirmadas. Outras doze foram encontradas e reproduzidas; as mais graves são a N1 (cobrança perdida e repetida) e a N2 (compra rejeitada que segura estoque).
 
 ## Como reproduzir

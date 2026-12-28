@@ -1,0 +1,50 @@
+name: CI
+
+on: push
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: backend
+
+jobs:
+  # Tudo que já deve funcionar. É este job que protege a branch.
+  testes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - name: Sobe o ambiente inteiro com um comando
+        run: docker compose up --build --detach --wait
+      - name: API responde com os produtos do seed
+        run: curl --fail --silent --show-error http://localhost:8000/products/1
+      - run: cp .env.example .env
+      - run: python -m pytest -m "not falha_aberta"
+      - if: failure()
+        run: docker compose logs
+
+  # Falhas de docs/diagnostico.md ainda sem correção: ficam visíveis em vermelho, sem
+  # bloquear. Quando uma é corrigida, perde a marca e passa para o job acima.
+  falhas-abertas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: docker compose up --detach --wait db
+      - run: cp .env.example .env
+      - run: python -m pytest -m falha_aberta

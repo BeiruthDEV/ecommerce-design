@@ -1,12 +1,12 @@
 <div align="center">
 
-# E-commerce Design Patterns
+# E-commerce
 
-**Aplicação full stack demonstrando 5 padrões de projeto GoF aplicados num domínio real de e-commerce.**
+**Back-end de e-commerce que busca continuar correto sob concorrência e falhas, com front-end em React.**
 
 [![React](https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.110-009688?style=for-the-badge&logo=fastapi)](https://fastapi.tiangolo.com/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.169-009688?style=for-the-badge&logo=fastapi)](https://fastapi.tiangolo.com/)
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python)](https://python.org/)
 ![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)
 
@@ -16,23 +16,11 @@
 
 ## Sobre o projeto
 
-Sistema de e-commerce com fluxo completo de checkout, pagamento e gerenciamento de pedidos — construído para demonstrar como padrões de projeto clássicos (GoF) resolvem problemas concretos de design de software, não apenas em teoria.
+Sistema de e-commerce com catálogo, checkout, pagamento simulado e gestão de pedidos. O foco é mostrar o que quebra num checkout real e provar, com testes, que deixou de quebrar.
 
-Cada padrão foi aplicado onde faz sentido no domínio: o Factory cria processadores de pagamento sem expor implementação, o Strategy troca o algoritmo de desconto em runtime, o Observer notifica sistemas externos quando o status do pedido muda.
+**Em evolução.** O checkout ainda tem falhas conhecidas, como vender a última unidade duas vezes. Elas estão descritas em [`docs/diagnostico.md`](docs/diagnostico.md) e reproduzidas em testes.
 
 > 📌 Origem acadêmica — desenvolvido como trabalho da disciplina de Arquitetura e Projeto de Software (Engenharia de Software, Universidade de Vassouras). Sendo evoluído para um projeto mais robusto com deploy, testes e banco de dados relacional em produção.
-
----
-
-## Padrões de Projeto Aplicados
-
-| Padrão | Arquivo | Problema que resolve |
-|--------|---------|----------------------|
-| **Singleton** | `backend/app/config/database_singleton.py` | Garante única instância da conexão com o banco em toda a aplicação |
-| **Factory Method** | `backend/app/patterns/factory/payment_factory.py` | Cria processadores de pagamento (Pix, Cartão, Boleto) sem acoplar o checkout a implementações concretas |
-| **Strategy** | `backend/app/patterns/strategy/` | Permite trocar o algoritmo de desconto/frete em runtime sem modificar o código do carrinho |
-| **Observer** | `backend/app/patterns/observer/` | Notifica sistemas (e-mail, painel, console) quando o status de um pedido muda, sem acoplamento direto |
-| **Facade** | `backend/app/patterns/facade/checkout_facade.py` | Simplifica o fluxo de checkout (validação, pagamento, persistência, notificação) em uma única interface |
 
 ---
 
@@ -40,9 +28,9 @@ Cada padrão foi aplicado onde faz sentido no domínio: o Factory cria processad
 
 **Frontend:** React 18 · TypeScript · Vite · Tailwind CSS
 
-**Backend:** Python 3.11+ · FastAPI · Pydantic · SQLAlchemy · SQLite
+**Backend:** Python 3.11+ · FastAPI · Pydantic · SQLAlchemy · Alembic · PostgreSQL
 
-**API:** REST — documentação interativa via Swagger em `/docs`
+**API:** REST — documentação interativa via Swagger em `/docs`, contrato em [`docs/openapi.json`](docs/openapi.json) e mudanças em [`docs/api-changes.md`](docs/api-changes.md)
 
 ---
 
@@ -51,10 +39,10 @@ Cada padrão foi aplicado onde faz sentido no domínio: o Factory cria processad
 - Listagem de produtos com nome, descrição, preço, imagem e estoque
 - Carrinho com adicionar, remover, alterar quantidade, subtotal, frete, desconto e total
 - Checkout com nome, e-mail, endereço e forma de pagamento
-- Pagamento simulado com Cartão de Crédito, Pix e Boleto (via Factory)
-- Criação e persistência de pedidos no SQLite
+- Pagamento simulado com Cartão de Crédito, Pix e Boleto
+- Criação e persistência de pedidos no PostgreSQL
 - Lista de pedidos com detalhes e mudança de status
-- Notificações geradas por Observer ao mudar status do pedido (e-mail, painel, console)
+- Notificações ao mudar o status do pedido (e-mail simulado e painel)
 
 ---
 
@@ -63,18 +51,10 @@ Cada padrão foi aplicado onde faz sentido no domínio: o Factory cria processad
 ### Backend
 
 ```bash
-cd backend
-python -m venv venv
-
-# Windows
-venv\Scripts\activate
-# Linux/macOS
-source venv/bin/activate
-
-pip install -r requirements.txt
-python -m app.seed          # carrega produtos iniciais
-uvicorn app.main:app --reload
+docker compose up --build
 ```
+
+Requer Docker. Já aplica as migrações e cadastra os produtos iniciais. Testes e desenvolvimento local: [`backend/README.md`](backend/README.md).
 
 - API: `http://localhost:8000`
 - Docs: `http://localhost:8000/docs`
@@ -107,24 +87,25 @@ GET    /notifications
 
 ## Fluxo de teste
 
-1. Inicie o backend e execute o seed
+1. Inicie o backend
 2. Inicie o frontend
 3. Adicione produtos ao carrinho
 4. Preencha o checkout e escolha a forma de pagamento
 5. Finalize o pedido e veja-o na aba Pedidos
 6. Altere o status (Pago → Enviado → Entregue)
-7. Observe as notificações geradas pelo Observer no painel e no console do backend
+7. Observe as notificações no painel
 
 ---
 
 ## Roadmap
 
-- [ ] Testes unitários para cada padrão de projeto
-- [ ] Migrar banco para PostgreSQL com Docker Compose
-- [ ] Deploy com CI/CD (GitHub Actions + Render)
-- [ ] Adicionar padrão Repository para desacoplar acesso a dados
-- [ ] Autenticação JWT (cadastro e login de usuário)
-- [ ] Painel admin para gestão de produtos e estoque
+- [x] PostgreSQL com Docker Compose, migrações e CI
+- [ ] Estoque e pedido corretos sob concorrência
+- [ ] Reserva com expiração, idempotência e estorno
+- [ ] Testes de caos e carga
+- [ ] Previsão de demanda e reposição de estoque
+- [ ] Deploy
+- [ ] Autenticação nas rotas administrativas
 
 ---
 
