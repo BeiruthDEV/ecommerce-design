@@ -2,8 +2,9 @@ from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from app.notifications.service import notify_status_change
 from app.orders.models import Order, OrderStatus, PaymentStatus
+from app.outbox.models import TaskKind
+from app.outbox.service import enqueue
 from app.stock.models import MovementKind
 from app.stock.service import record_movement
 
@@ -51,14 +52,11 @@ def lock_order(db: Session, order_id: int) -> Order:
 def update_status(db: Session, order_id: int, status: str) -> Order:
     """Mudança pedida pelo administrador."""
     order = lock_order(db, order_id)
-    was_paid = order.status == OrderStatus.PAID
-    transition(db, order, status)
     if status == OrderStatus.PAID:
-        order.payment_status = PaymentStatus.APPROVED
-    if status == OrderStatus.CANCELLED:
-        order.payment_status = (
-            PaymentStatus.REFUND_PENDING if was_paid else PaymentStatus.CANCELLED
+        raise HTTPException(
+            status_code=409, detail="O pagamento so pode ser confirmado pelo gateway"
         )
+    transition(db, order, status)
     db.commit()
     return order
 
@@ -74,4 +72,9 @@ def transition(db: Session, order: Order, status: str) -> None:
     if status == OrderStatus.CANCELLED:
         for item in sorted(order.items, key=lambda item: item.product_id):
             record_movement(db, item.product_id, item.quantity, MovementKind.RETURN, order.id)
-    notify_status_change(db, order, old_status)
+        if order.payment_status == PaymentStatus.APPROVED:
+            order.payment_status = PaymentStatus.REFUND_PENDING
+            enqueue(db, TaskKind.REFUND, order.id)
+        elif order.payment_status == PaymentStatus.PENDING:
+            enqueue(db, TaskKind.CLOSE, order.id)
+    enqueue(db, TaskKind.NOTIFY, order.id, message=f"{old_status} para {status}")

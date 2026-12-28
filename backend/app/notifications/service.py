@@ -1,11 +1,12 @@
 from sqlalchemy.orm import Session
 
 from app.notifications.models import Notification
-from app.orders.models import Order
+from app.orders.service import get_order
 
 
-def notify_status_change(db: Session, order: Order, old_status: str) -> None:
-    """Grava os avisos na transação de quem chama: só existem se a mudança existir."""
+def deliver_status_change(db: Session, order_id: int, change: str) -> None:
+    """Envia os avisos simulados. `change` descreve a mudança: "Pendente para Pago"."""
+    order = get_order(db, order_id)
     db.add_all(
         [
             Notification(
@@ -13,13 +14,13 @@ def notify_status_change(db: Session, order: Order, old_status: str) -> None:
                 channel="email",
                 message=(
                     f"E-mail simulado para {order.customer_email}: "
-                    f"pedido #{order.id} mudou de {old_status} para {order.status}."
+                    f"pedido #{order.id} mudou de {change}."
                 ),
             ),
             Notification(
                 order_id=order.id,
                 channel="dashboard",
-                message=f"Painel: pedido #{order.id} agora esta com status {order.status}.",
+                message=f"Painel: pedido #{order.id} mudou de {change}.",
             ),
         ]
     )

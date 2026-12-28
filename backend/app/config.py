@@ -19,3 +19,11 @@ def _required(name: str) -> str:
 
 DATABASE_URL = _required("DATABASE_URL")
 ADMIN_TOKEN = _required("ADMIN_TOKEN")
+
+GATEWAY_URL = _required("GATEWAY_URL")
+GATEWAY_TIMEOUT = float(os.getenv("GATEWAY_TIMEOUT", "3"))
+WEBHOOK_SECRET = _required("WEBHOOK_SECRET")
+
+# Zero usa o prazo de cada meio de pagamento. Serve para encurtar testes de carga.
+RESERVATION_SECONDS = int(os.getenv("RESERVATION_SECONDS", "0"))
+WORKER_THREADS = int(os.getenv("WORKER_THREADS", "4"))

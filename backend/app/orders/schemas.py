@@ -62,6 +62,7 @@ class OrderResponse(BaseModel):
     discount: Money
     total: Money
     created_at: datetime
+    reserved_until: datetime
     items: list[OrderItemResponse]
 
 

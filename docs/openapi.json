@@ -82,15 +82,37 @@
         ],
         "summary": "Checkout",
         "operationId": "checkout_checkout_post",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 8,
+                  "maxLength": 100
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Valor unico por compra. Repetir devolve o mesmo pedido (200).",
+              "title": "Idempotency-Key"
+            },
+            "description": "Valor unico por compra. Repetir devolve o mesmo pedido (200)."
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CheckoutRequest"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "201": {
@@ -282,6 +304,42 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/webhooks/payments": {
+      "post": {
+        "tags": [
+          "webhooks"
+        ],
+        "summary": "Payment Webhook",
+        "operationId": "payment_webhook_webhooks_payments_post",
+        "parameters": [
+          {
+            "name": "x-signature",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "X-Signature"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/": {
@@ -521,6 +579,11 @@
             "format": "date-time",
             "title": "Created At"
           },
+          "reserved_until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Reserved Until"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/OrderItemResponse"
@@ -544,6 +607,7 @@
           "discount",
           "total",
           "created_at",
+          "reserved_until",
           "items"
         ],
         "title": "OrderResponse"

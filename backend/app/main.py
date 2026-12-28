@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.notifications.routes import router as notification_router
 from app.orders.routes import router as order_router
+from app.payments.routes import router as payment_router
 from app.products.routes import router as product_router
 
 app = FastAPI(
@@ -22,6 +23,7 @@ app.add_middleware(
 app.include_router(product_router)
 app.include_router(order_router)
 app.include_router(notification_router)
+app.include_router(payment_router)
 
 
 @app.get("/")
