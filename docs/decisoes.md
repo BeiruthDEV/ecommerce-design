@@ -65,3 +65,58 @@ O pedido já congelava o preço de cada item. Faltava o caso em que o preço mud
 ### Os testes detectam a remoção de cada proteção?
 
 Cada proteção foi removida de propósito numa cópia do código. Os 8 casos foram detectados: ordem das travas, condição de saldo, trava do pedido, agrupamento de itens, devolução, registro no livro, verificação do token e `expected_total`.
+
+## Fase 3: reserva e pagamento
+
+O problema central: banco e gateway são dois sistemas e não existe transação que cubra os dois. O processo pode cair entre cobrar e gravar, e um timeout não diz se a cobrança aconteceu.
+
+### Como uma compra acontece
+
+1. **Uma transação** grava pedido, baixa de estoque, prazo da reserva, chave da cobrança e a tarefa "cobrar" na outbox.
+2. **Sem transação aberta**, a API chama o gateway com essa chave.
+3. **Outra transação** grava o resultado e conclui a tarefa.
+
+Se algo falhar depois do passo 1, a tarefa continua na outbox e o worker a executa com a mesma chave, que o gateway não cobra de novo.
+
+| Decisão | Alternativa descartada |
+|---------|------------------------|
+| Outbox em uma tabela do PostgreSQL, consumida com `FOR UPDATE SKIP LOCKED` | Celery ou Redis: gravar no banco e na fila seria o mesmo problema de dois sistemas |
+| Cobrar fora da transação | Dentro dela, um gateway lento seguraria a trava do produto e pararia as outras vendas |
+| A API tenta cobrar na hora; o worker é a garantia | Só o worker: o cliente não saberia se o cartão passou |
+| Tarefa pega por prazo (30 s) em vez de travada até o fim | Manter a transação aberta durante a chamada ao gateway |
+| Tarefa com erro é repetida para sempre, com espera de até 5 min | Desistir após N tentativas: poderia abandonar um estorno |
+
+"Ao menos uma vez" é o que a outbox garante. O efeito único vem da repetição ser inofensiva: chave de cobrança no gateway e estados que só avançam no pedido.
+
+### Reserva
+
+O estoque é baixado na compra e devolvido se o pagamento não vier: 15 min para cartão, 30 min para Pix, 3 dias para boleto. O worker cancela o pedido vencido **sem consultar o gateway**; caso contrário, um gateway fora do ar prenderia o estoque.
+
+Pouco antes do prazo há uma consulta ao gateway. Sem ela, quem pagou em dia perderia a compra se o webhook sumisse.
+
+### Webhook
+
+Assinado com HMAC. `apply_payment` recebe notícias do webhook, da consulta e da resposta da cobrança, em qualquer ordem, e só aceita transições que avançam: um "pendente" atrasado não desfaz um "aprovado". Por isso não é preciso guardar os eventos já vistos.
+
+### Aprovado depois de expirar
+
+O pagamento é sempre estornado. **Tentar reservar de novo foi descartado:** o estoque pode ter sido vendido, e "às vezes entrega, às vezes estorna" é mais difícil de explicar ao cliente.
+
+### O que o gateway precisa garantir
+
+O simulador (`backend/gateway_sim`) assume três coisas. Um gateway real precisa ser conferido antes da troca:
+
+1. a mesma chave nunca gera duas cobranças;
+2. cancelar uma chave desconhecida impede que ela seja cobrada depois (sem isso, uma cobrança ainda em trânsito poderia ser aprovada após o cancelamento; seria estornada quando o webhook chegasse, mas não se ele se perdesse);
+3. estornar duas vezes devolve o dinheiro uma vez.
+
+### Limitações
+
+- O cliente não tem uma rota própria para acompanhar o pedido, porque não há login. Repetir a compra com a mesma `Idempotency-Key` devolve o estado atual.
+- Sem `Idempotency-Key`, dois cliques ainda criam dois pedidos. O cabeçalho é opcional para não quebrar o front-end atual.
+- Boleto prende estoque por até 3 dias sem garantia de venda.
+- Estornos e contestações iniciados fora do sistema são ignorados.
+
+### Os testes detectam a remoção de cada proteção?
+
+13 de 13 casos detectados, entre eles: chave nova a cada tentativa, cobrança fora da outbox, consulta após timeout, assinatura do webhook, retrocesso de estado, estorno de aprovação tardia e trava na expiração.

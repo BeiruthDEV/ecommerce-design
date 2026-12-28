@@ -2,6 +2,23 @@
 
 Registro de toda mudança que afeta um cliente. O contrato completo está em [`openapi.json`](openapi.json), conferido por teste a cada push.
 
+## Fase 3
+
+| Onde | Antes | Agora |
+|------|-------|-------|
+| `POST /checkout`, cabeçalho `Idempotency-Key` (opcional, 8 a 100 caracteres) | Não existia | Repetir a chave devolve o mesmo pedido, no estado atual, com 200 em vez de 201. A mesma chave com outra compra retorna 422 |
+| `POST /checkout`, gateway sem resposta | 500, com o pedido criado | 201 com `status: "Pendente"`; o pagamento é resolvido depois |
+| Pedido, campo novo `reserved_until` | Não existia | Até quando o estoque fica reservado |
+| Pedido `Pendente` | Ficava assim para sempre | Passa a `Cancelado` se não for pago até `reserved_until` |
+| `payment_status` | | Também `estornado` |
+| `payment_method` na resposta | Repetia o texto enviado | Sempre `cartao`, `pix` ou `boleto` |
+| `created_at` | Sem fuso (`...T12:00:00`) | Com fuso (`...T12:00:00Z`). Antes, o navegador lia UTC como hora local |
+| `PATCH /orders/{id}/status` com `Pago` | Permitido ao administrador | 409: só o gateway confirma pagamento |
+| `GET /notifications` | Aviso criado na hora da mudança; texto do painel "agora esta com status X" | Criado pelo worker, em geral em até 1 s; texto "mudou de X para Y" |
+| `POST /webhooks/payments` | Não existia | Uso exclusivo do gateway, com assinatura em `X-Signature` |
+
+**Recomendado ao novo front-end:** gerar uma `Idempotency-Key` ao abrir o checkout e reenviá-la em toda nova tentativa. Enviar também `expected_total`.
+
 ## Fase 2
 
 **Quebra o front-end atual:** a aba Pedidos e o painel de notificações passam a receber 401.

@@ -101,7 +101,7 @@ GET    /notifications
 
 - [x] PostgreSQL com Docker Compose, migrações e CI
 - [x] Estoque e pedido corretos sob concorrência
-- [ ] Reserva com expiração, idempotência e estorno
+- [x] Reserva com expiração, idempotência e estorno
 - [ ] Testes de caos e carga
 - [ ] Previsão de demanda e reposição de estoque
 - [ ] Deploy
