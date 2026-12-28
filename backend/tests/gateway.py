@@ -44,6 +44,9 @@ class GatewayDeTeste:
         opcoes = {"hang_ms": int(self.timeout_do_app * 2000), "webhook_url": None} | opcoes
         self.http.post("/sim/settings", json=opcoes).raise_for_status()
 
+    def limpar(self) -> None:
+        self.http.delete("/sim/charges").raise_for_status()
+
     def programar(self, *comportamentos: str) -> None:
         """Define o que acontece nas próximas chamadas, na ordem."""
         self.http.post("/sim/next", json=comportamentos).raise_for_status()

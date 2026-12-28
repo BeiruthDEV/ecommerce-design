@@ -18,10 +18,10 @@ import threading
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
-from typing import Literal
+from typing import Annotated, Literal
 
 import httpx
-from fastapi import FastAPI, HTTPException
+from fastapi import Body, FastAPI, HTTPException
 from pydantic import BaseModel
 
 CREDIT_CARD_LIMIT_CENTS = 12_000_00
@@ -60,13 +60,13 @@ class Gateway:
     def __init__(self) -> None:
         self.lock = threading.Lock()
         self.webhooks = ThreadPoolExecutor(16)
-        self.reset(Settings())
+        self.charges: dict[str, dict] = {}
+        self.configure(Settings())
 
-    def reset(self, settings: Settings) -> None:
+    def configure(self, settings: Settings) -> None:
         with self.lock:
             self.settings = settings
             self.random = random.Random(settings.seed)
-            self.charges: dict[str, dict] = {}
             self.next_behaviors: list[Behavior] = []
 
     def draw_behavior(self) -> tuple[Behavior, float]:
@@ -241,7 +241,13 @@ def refund_charge(key: str):
 
 @app.post("/sim/settings")
 def configure(settings: Settings):
-    gateway.reset(settings)
+    gateway.configure(settings)
+
+
+@app.delete("/sim/charges")
+def clear_charges():
+    with gateway.lock:
+        gateway.charges.clear()
 
 
 @app.post("/sim/next")
@@ -254,6 +260,16 @@ def pay(key: str):
     charge = gateway.pay(key)
     gateway.send_webhook(charge)
     return charge
+
+
+@app.post("/sim/pay")
+def pay_by_code(details: Annotated[str, Body(embed=True)]):
+    """Paga como o cliente faria: com o código Pix ou a linha do boleto que recebeu."""
+    with gateway.lock:
+        key = next((k for k, c in gateway.charges.items() if c["details"] == details), None)
+    if key is None:
+        raise HTTPException(404, "Codigo desconhecido")
+    return pay(key)
 
 
 @app.get("/sim/charges")

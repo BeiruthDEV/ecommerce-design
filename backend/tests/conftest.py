@@ -84,6 +84,7 @@ def gateway_no_ar():
 
 @pytest.fixture
 def gateway(gateway_no_ar) -> GatewayDeTeste:
+    gateway_no_ar.limpar()
     gateway_no_ar.configurar()
     return gateway_no_ar
 

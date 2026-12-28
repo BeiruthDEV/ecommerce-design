@@ -1,0 +1,9 @@
+# Usado junto com ../../compose.yaml pelo simulador, em portas e volume próprios:
+# os dados de desenvolvimento não são tocados.
+services:
+  db:
+    ports: !override ["127.0.0.1:5434:5432"]
+  api:
+    ports: !override ["127.0.0.1:8100:8000"]
+  gateway:
+    ports: !override ["127.0.0.1:9100:9000"]
