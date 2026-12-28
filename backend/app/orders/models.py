@@ -1,9 +1,11 @@
 from datetime import datetime
+from decimal import Decimal
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, String
+from sqlalchemy import DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
+from app.money import MoneyColumn
 
 
 class Order(Base):
@@ -17,10 +19,10 @@ class Order(Base):
     payment_status: Mapped[str] = mapped_column(String(40), nullable=False, default="pendente")
     payment_details: Mapped[str] = mapped_column(String(500), nullable=False, default="")
     status: Mapped[str] = mapped_column(String(40), nullable=False, default="Pendente")
-    subtotal: Mapped[float] = mapped_column(Float, nullable=False)
-    shipping: Mapped[float] = mapped_column(Float, nullable=False)
-    discount: Mapped[float] = mapped_column(Float, nullable=False)
-    total: Mapped[float] = mapped_column(Float, nullable=False)
+    subtotal: Mapped[Decimal] = mapped_column(MoneyColumn, nullable=False)
+    shipping: Mapped[Decimal] = mapped_column(MoneyColumn, nullable=False)
+    discount: Mapped[Decimal] = mapped_column(MoneyColumn, nullable=False)
+    total: Mapped[Decimal] = mapped_column(MoneyColumn, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, nullable=False, default=datetime.utcnow)
 
     items: Mapped[list["OrderItem"]] = relationship(
@@ -37,6 +39,6 @@ class OrderItem(Base):
     product_id: Mapped[int] = mapped_column(ForeignKey("products.id"), nullable=False)
     product_name: Mapped[str] = mapped_column(String(120), nullable=False)
     quantity: Mapped[int] = mapped_column(Integer, nullable=False)
-    unit_price: Mapped[float] = mapped_column(Float, nullable=False)
+    unit_price: Mapped[Decimal] = mapped_column(MoneyColumn, nullable=False)
 
     order: Mapped[Order] = relationship(back_populates="items")

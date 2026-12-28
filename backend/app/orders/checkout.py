@@ -1,11 +1,19 @@
+from decimal import Decimal
+
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
+from app.money import round_money
 from app.orders.models import Order, OrderItem
 from app.orders.schemas import CheckoutRequest
 from app.orders.service import update_status
 from app.payments.methods import get_payment_method
 from app.products.models import Product
+
+SHIPPING_FEE = Decimal("39.90")
+FREE_SHIPPING_FROM = Decimal("3000")
+DISCOUNT_FROM = Decimal("5000")
+DISCOUNT_RATE = Decimal("0.05")
 
 
 def checkout(db: Session, payload: CheckoutRequest) -> Order:
@@ -16,9 +24,8 @@ def checkout(db: Session, payload: CheckoutRequest) -> Order:
     subtotal = sum(
         products_by_id[item.product_id].price * item.quantity for item in payload.items
     )
-    shipping = 0.0 if subtotal >= 3000 else 39.9
-    discount = subtotal * 0.05 if subtotal >= 5000 else 0.0
-    total = round(subtotal + shipping - discount, 2)
+    shipping = Decimal(0) if subtotal >= FREE_SHIPPING_FROM else SHIPPING_FEE
+    discount = round_money(subtotal * DISCOUNT_RATE) if subtotal >= DISCOUNT_FROM else Decimal(0)
 
     order = Order(
         customer_name=payload.customer_name,
@@ -28,10 +35,10 @@ def checkout(db: Session, payload: CheckoutRequest) -> Order:
         payment_status="pendente",
         payment_details="Pagamento ainda nao processado.",
         status="Pendente",
-        subtotal=round(subtotal, 2),
+        subtotal=subtotal,
         shipping=shipping,
-        discount=round(discount, 2),
-        total=total,
+        discount=discount,
+        total=subtotal + shipping - discount,
     )
     db.add(order)
     db.flush()

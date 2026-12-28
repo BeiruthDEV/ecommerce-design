@@ -1,9 +1,14 @@
 """Meios de pagamento simulados, todos com a mesma interface."""
 
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Protocol
 
 from fastapi import HTTPException
+
+from app.money import to_cents
+
+CREDIT_CARD_LIMIT = Decimal("12000")
 
 
 @dataclass
@@ -14,12 +19,12 @@ class PaymentResult:
 
 
 class PaymentMethod(Protocol):
-    def pay(self, order_id: int, total: float) -> PaymentResult: ...
+    def pay(self, order_id: int, total: Decimal) -> PaymentResult: ...
 
 
 class CreditCardPayment:
-    def pay(self, order_id: int, total: float) -> PaymentResult:
-        if total > 12000:
+    def pay(self, order_id: int, total: Decimal) -> PaymentResult:
+        if total > CREDIT_CARD_LIMIT:
             return PaymentResult(
                 success=False,
                 status="recusado",
@@ -33,8 +38,8 @@ class CreditCardPayment:
 
 
 class PixPayment:
-    def pay(self, order_id: int, total: float) -> PaymentResult:
-        code = f"PIX-ECO-{order_id:06d}-{int(total * 100)}"
+    def pay(self, order_id: int, total: Decimal) -> PaymentResult:
+        code = f"PIX-ECO-{order_id:06d}-{to_cents(total)}"
         return PaymentResult(
             success=True,
             status="pendente",
@@ -43,8 +48,8 @@ class PixPayment:
 
 
 class BoletoPayment:
-    def pay(self, order_id: int, total: float) -> PaymentResult:
-        line = f"23790.0000 {order_id:06d}.000000 {int(total * 100):010d}.000000 1"
+    def pay(self, order_id: int, total: Decimal) -> PaymentResult:
+        line = f"23790.0000 {order_id:06d}.000000 {to_cents(total):010d}.000000 1"
         return PaymentResult(
             success=True,
             status="pendente",

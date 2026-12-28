@@ -2,6 +2,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
+from app.money import Money
+
 
 class CheckoutItem(BaseModel):
     product_id: int
@@ -23,7 +25,7 @@ class OrderItemResponse(BaseModel):
     product_id: int
     product_name: str
     quantity: int
-    unit_price: float
+    unit_price: Money
 
 
 class OrderResponse(BaseModel):
@@ -37,10 +39,10 @@ class OrderResponse(BaseModel):
     payment_status: str
     payment_details: str
     status: str
-    subtotal: float
-    shipping: float
-    discount: float
-    total: float
+    subtotal: Money
+    shipping: Money
+    discount: Money
+    total: Money
     created_at: datetime
     items: list[OrderItemResponse]
 

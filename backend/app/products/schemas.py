@@ -1,5 +1,7 @@
 from pydantic import BaseModel, ConfigDict
 
+from app.money import Money
+
 
 class ProductResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -7,6 +9,6 @@ class ProductResponse(BaseModel):
     id: int
     name: str
     description: str
-    price: float
+    price: Money
     image_url: str | None
     stock: int
