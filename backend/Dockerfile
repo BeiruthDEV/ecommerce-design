@@ -10,6 +10,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY alembic.ini .
 COPY migrations migrations
 COPY app app
+COPY gateway_sim gateway_sim
 
 RUN useradd --system app
 USER app

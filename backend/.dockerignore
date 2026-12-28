@@ -3,4 +3,5 @@
 !alembic.ini
 !migrations
 !app
+!gateway_sim
 **/__pycache__

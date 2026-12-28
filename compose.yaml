@@ -29,6 +29,10 @@ services:
     environment: &app-env
       DATABASE_URL: postgresql+psycopg://ecommerce:${POSTGRES_PASSWORD:-ecommerce}@db:5432/ecommerce
       ADMIN_TOKEN: ${ADMIN_TOKEN:-admin-local}
+      WEBHOOK_SECRET: &webhook-secret ${WEBHOOK_SECRET:-webhook-local}
+      GATEWAY_URL: http://gateway:9000
+      GATEWAY_TIMEOUT: ${GATEWAY_TIMEOUT:-3}
+      RESERVATION_SECONDS: ${RESERVATION_SECONDS:-0}
     depends_on:
       db:
         condition: service_healthy
@@ -46,6 +50,25 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+
+  # Executa a outbox (cobranças, estornos, avisos) e expira reservas.
+  worker:
+    build: ./backend
+    command: ["python", "-m", "app.worker"]
+    environment: *app-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # Faz o papel do gateway de pagamento, que na vida real seria de outra empresa.
+  gateway:
+    build: ./backend
+    command: ["uvicorn", "gateway_sim.main:app", "--host", "0.0.0.0", "--port", "9000"]
+    environment:
+      WEBHOOK_URL: http://api:8000/webhooks/payments
+      WEBHOOK_SECRET: *webhook-secret
+    ports:
+      - "127.0.0.1:9000:9000"
 
 volumes:
   pgdata:
