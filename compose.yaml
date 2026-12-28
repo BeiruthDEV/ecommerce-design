@@ -1,0 +1,50 @@
+# Ambiente de desenvolvimento. As portas só abrem na própria máquina, e a senha
+# "ecommerce" é um valor local de conveniência: não use este arquivo em produção.
+name: ecommerce
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ecommerce
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ecommerce}
+      POSTGRES_DB: ecommerce
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backend/docker/create-test-db.sql:/docker-entrypoint-initdb.d/create-test-db.sql:ro
+    healthcheck:
+      # Por TCP: durante a criação do banco, o servidor provisório só atende no socket
+      # local, e checar por ele liberaria as migrações cedo demais.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "ecommerce"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Roda uma vez e termina. Fica fora da API para que duas instâncias não migrem juntas.
+  migrate:
+    build: ./backend
+    command: ["sh", "-c", "alembic upgrade head && python -m app.seed"]
+    environment: &app-env
+      DATABASE_URL: postgresql+psycopg://ecommerce:${POSTGRES_PASSWORD:-ecommerce}@db:5432/ecommerce
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build: ./backend
+    environment: *app-env
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
