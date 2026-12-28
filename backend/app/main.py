@@ -1,10 +1,16 @@
-from fastapi import FastAPI
+import logging
+
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import OperationalError, TimeoutError
 
 from app.notifications.routes import router as notification_router
 from app.orders.routes import router as order_router
 from app.payments.routes import router as payment_router
 from app.products.routes import router as product_router
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title="Mini E-commerce",
@@ -24,6 +30,19 @@ app.include_router(product_router)
 app.include_router(order_router)
 app.include_router(notification_router)
 app.include_router(payment_router)
+
+
+@app.exception_handler(OperationalError)
+@app.exception_handler(TimeoutError)
+def database_unavailable(request: Request, error: Exception) -> JSONResponse:
+    """Banco fora do ar ou sobrecarregado. A compra pode ter sido gravada ou não: o
+    cliente deve repetir com a mesma Idempotency-Key."""
+    logger.error("banco indisponivel em %s %s: %r", request.method, request.url.path, error)
+    return JSONResponse(
+        {"detail": "Servico temporariamente indisponivel. Tente novamente."},
+        status_code=503,
+        headers={"Retry-After": "1"},
+    )
 
 
 @app.get("/")

@@ -7,7 +7,12 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from app.config import DATABASE_URL
 
-engine = create_engine(DATABASE_URL, connect_args={"options": "-c timezone=UTC"})
+engine = create_engine(
+    DATABASE_URL,
+    connect_args={"options": "-c timezone=UTC"},
+    # Testa a conexão antes de usar: as do pool morrem quando o banco reinicia.
+    pool_pre_ping=True,
+)
 SessionLocal = sessionmaker(bind=engine, autoflush=False)
 
 # Limites do INTEGER do PostgreSQL: fora deles a consulta falha com erro 500.
