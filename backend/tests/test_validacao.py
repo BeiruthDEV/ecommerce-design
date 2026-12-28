@@ -1,0 +1,61 @@
+"""Entradas inválidas devem virar erro do cliente (422), nunca 500 ou um pedido ruim."""
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import app
+
+ACIMA_DO_LIMITE = 2**31  # INTEGER do PostgreSQL vai até 2**31 - 1
+
+
+@pytest.fixture
+def cliente_sem_excecao(cliente):
+    """Devolve o 500 como resposta, em vez de propagar a exceção para o teste."""
+    return TestClient(app, raise_server_exceptions=False)
+
+
+def _pedido(**campos):
+    return {
+        "customer_name": "Ana Teste",
+        "customer_email": "ana@example.com",
+        "address": "Rua A, 10",
+        "payment_method": "pix",
+        "items": [{"product_id": 1, "quantity": 1}],
+    } | campos
+
+
+@pytest.mark.parametrize("rota", ["/products", "/orders"])
+def test_n11_id_fora_do_limite_na_rota(cliente_sem_excecao, rota):
+    assert cliente_sem_excecao.get(f"{rota}/{ACIMA_DO_LIMITE}").status_code == 422
+
+
+def test_n11_id_fora_do_limite_no_status(cliente_sem_excecao):
+    resposta = cliente_sem_excecao.patch(
+        f"/orders/{ACIMA_DO_LIMITE}/status", json={"status": "Pago"}
+    )
+
+    assert resposta.status_code == 422
+
+
+def test_n11_id_fora_do_limite_no_carrinho(cliente_sem_excecao):
+    itens = [{"product_id": ACIMA_DO_LIMITE, "quantity": 1}]
+
+    assert cliente_sem_excecao.post("/checkout", json=_pedido(items=itens)).status_code == 422
+
+
+@pytest.mark.parametrize("campo", ["customer_name", "address"])
+def test_n12_texto_so_com_espacos_e_recusado(loja, cliente, campo):
+    loja.criar_produto(estoque=1)
+
+    resposta = cliente.post("/checkout", json=_pedido(**{campo: " " * 10}))
+
+    assert resposta.status_code == 422
+    assert loja.pedidos() == []
+
+
+def test_n12_espacos_nas_pontas_sao_removidos(loja, cliente):
+    loja.criar_produto(estoque=1)
+
+    resposta = cliente.post("/checkout", json=_pedido(customer_name="  Ana Teste  "))
+
+    assert resposta.json()["customer_name"] == "Ana Teste"
