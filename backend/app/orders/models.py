@@ -1,11 +1,28 @@
 from datetime import datetime
 from decimal import Decimal
+from enum import StrEnum
 
 from sqlalchemy import DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 from app.money import MoneyColumn
+
+
+class OrderStatus(StrEnum):
+    PENDING = "Pendente"
+    PAID = "Pago"
+    SHIPPED = "Enviado"
+    DELIVERED = "Entregue"
+    CANCELLED = "Cancelado"
+
+
+class PaymentStatus(StrEnum):
+    PENDING = "pendente"
+    APPROVED = "aprovado"
+    REFUSED = "recusado"
+    CANCELLED = "cancelado"
+    REFUND_PENDING = "estorno_pendente"
 
 
 class Order(Base):
@@ -16,9 +33,9 @@ class Order(Base):
     customer_email: Mapped[str] = mapped_column(String(180), nullable=False)
     address: Mapped[str] = mapped_column(String(255), nullable=False)
     payment_method: Mapped[str] = mapped_column(String(40), nullable=False)
-    payment_status: Mapped[str] = mapped_column(String(40), nullable=False, default="pendente")
+    payment_status: Mapped[str] = mapped_column(String(40), nullable=False, default=PaymentStatus.PENDING)
     payment_details: Mapped[str] = mapped_column(String(500), nullable=False, default="")
-    status: Mapped[str] = mapped_column(String(40), nullable=False, default="Pendente")
+    status: Mapped[str] = mapped_column(String(40), nullable=False, default=OrderStatus.PENDING)
     subtotal: Mapped[Decimal] = mapped_column(MoneyColumn, nullable=False)
     shipping: Mapped[Decimal] = mapped_column(MoneyColumn, nullable=False)
     discount: Mapped[Decimal] = mapped_column(MoneyColumn, nullable=False)

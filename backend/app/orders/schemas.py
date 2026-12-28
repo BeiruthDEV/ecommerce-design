@@ -1,10 +1,12 @@
 from datetime import datetime
+from decimal import Decimal
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 
 from app.database import RecordId
 from app.money import Money
+from app.orders.models import OrderStatus
 
 
 def _text(min_length: int, max_length: int):
@@ -29,6 +31,9 @@ class CheckoutRequest(BaseModel):
     address: Annotated[str, _text(5, 255)]
     payment_method: Annotated[str, _text(1, 40)]
     items: list[CheckoutItem]
+    # Total que o cliente viu. Se o preço mudou desde então, a compra é recusada com
+    # 409 em vez de cobrar outro valor.
+    expected_total: Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=2)] | None = None
 
 
 class OrderItemResponse(BaseModel):
@@ -61,4 +66,4 @@ class OrderResponse(BaseModel):
 
 
 class OrderStatusUpdate(BaseModel):
-    status: str = Field(pattern="^(Pendente|Pago|Enviado|Entregue|Cancelado)$")
+    status: OrderStatus

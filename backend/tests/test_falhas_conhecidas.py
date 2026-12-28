@@ -11,7 +11,6 @@ from decimal import Decimal
 import pytest
 
 
-@pytest.mark.falha_aberta
 def test_falha_1_ultima_unidade_so_pode_ser_vendida_uma_vez(loja, comprar, disputa):
     produto = loja.criar_produto(estoque=1)
 
@@ -26,7 +25,6 @@ def test_falha_1_ultima_unidade_so_pode_ser_vendida_uma_vez(loja, comprar, dispu
     assert codigos[0] == 201 and 400 <= codigos[1] < 500
 
 
-@pytest.mark.falha_aberta
 def test_falha_2_item_repetido_no_carrinho_respeita_o_estoque(loja, comprar):
     produto = loja.criar_produto(estoque=1)
 
@@ -37,7 +35,6 @@ def test_falha_2_item_repetido_no_carrinho_respeita_o_estoque(loja, comprar):
     assert 400 <= resposta.status_code < 500
 
 
-@pytest.mark.falha_aberta
 def test_falha_3_pagamento_recusado_devolve_o_estoque(loja, comprar):
     # O cartão simulado recusa totais acima de R$ 12.000.
     produto = loja.criar_produto(estoque=1, preco="20000.00")
@@ -48,7 +45,6 @@ def test_falha_3_pagamento_recusado_devolve_o_estoque(loja, comprar):
     assert loja.estoque(produto) == 1
 
 
-@pytest.mark.falha_aberta
 def test_falha_4a_anonimo_nao_altera_status_do_pedido(loja, cliente):
     pedido = loja.criar_pedido(status="Pendente", payment_status="pendente")
 
@@ -58,7 +54,6 @@ def test_falha_4a_anonimo_nao_altera_status_do_pedido(loja, cliente):
     assert loja.pedidos()[0].status == "Pendente"
 
 
-@pytest.mark.falha_aberta
 @pytest.mark.parametrize(
     ("origem", "pagamento", "destino"),
     [

@@ -5,6 +5,7 @@ from app.orders.models import Order
 
 
 def notify_status_change(db: Session, order: Order, old_status: str) -> None:
+    """Grava os avisos na transação de quem chama: só existem se a mudança existir."""
     db.add_all(
         [
             Notification(
@@ -22,4 +23,3 @@ def notify_status_change(db: Session, order: Order, old_status: str) -> None:
             ),
         ]
     )
-    db.commit()
