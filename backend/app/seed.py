@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from app.database import Base, SessionLocal, engine
+from app.database import SessionLocal
 from app.models import Product
 
 
@@ -44,7 +44,6 @@ PRODUCTS = [
 
 
 def run_seed() -> None:
-    Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:
         existing = db.query(Product).count()

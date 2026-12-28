@@ -6,54 +6,59 @@ import threading
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 from decimal import Decimal
+from pathlib import Path
 
 import pytest
+from alembic import command
+from alembic.config import Config
+from dotenv import load_dotenv
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, event, func, select, text, update
+from sqlalchemy import event, func, select, text, update
 from sqlalchemy.engine import make_url
-from sqlalchemy.orm import sessionmaker
 
-# O app cria uma engine ao ser importado e passa check_same_thread, opção que só
-# existe no SQLite: apontá-lo para o PostgreSQL derruba o import. Até a Fase 1
-# corrigir isso, a engine dele fica num SQLite em memória que nenhum teste usa, e
-# as rotas recebem a sessão do PostgreSQL por dependency_overrides.
-os.environ["DATABASE_URL"] = "sqlite://"
-
-from app.database import Base, get_db  # noqa: E402
-from app.main import app  # noqa: E402
-from app.models import Order, OrderItem, Product  # noqa: E402
-
+BACKEND = Path(__file__).resolve().parents[1]
 ESPERA_DA_BARREIRA = 2.0
 
 
-def _url_de_teste():
+def _url_de_teste() -> str:
+    # O app lê o mesmo .env; carregar aqui permite rodar só "python -m pytest".
+    load_dotenv(BACKEND / ".env")
     bruta = os.getenv("TEST_DATABASE_URL")
     if not bruta:
         # Falhar, e não pular: uma suíte pulada parece verde sem ter provado nada.
-        raise pytest.UsageError(
-            "Defina TEST_DATABASE_URL com um PostgreSQL de teste, por exemplo "
-            "postgresql+psycopg://ecommerce:ecommerce@localhost:5433/ecommerce_test"
-        )
+        raise pytest.UsageError("Defina TEST_DATABASE_URL (veja backend/.env.example).")
     url = make_url(bruta)
     if url.get_backend_name() != "postgresql":
         raise pytest.UsageError("Os testes exigem PostgreSQL; SQLite não reproduz a disputa.")
     if not (url.database or "").endswith("_test"):
         # A suíte apaga todas as tabelas: o sufixo evita apontá-la para um banco real.
         raise pytest.UsageError("O nome do banco de TEST_DATABASE_URL precisa terminar em _test.")
-    return url
+    return bruta
 
 
-def pytest_configure(config):
-    _url_de_teste()
+# Precisa vir antes de importar o app, que cria a engine ao ser carregado.
+os.environ["DATABASE_URL"] = _url_de_teste()
+
+from app.database import Base, SessionLocal  # noqa: E402
+from app.database import engine as engine_do_app  # noqa: E402
+from app.main import app  # noqa: E402
+from app.models import Order, OrderItem, Product  # noqa: E402
 
 
 @pytest.fixture(scope="session")
-def engine():
-    engine = create_engine(_url_de_teste(), pool_size=10)
-    Base.metadata.drop_all(engine)
-    Base.metadata.create_all(engine)
-    yield engine
-    engine.dispose()
+def alembic_config() -> Config:
+    return Config(BACKEND / "alembic.ini")
+
+
+@pytest.fixture(scope="session")
+def engine(alembic_config):
+    """Banco montado pelas migrações, como em produção, e não por create_all."""
+    with engine_do_app.begin() as conexao:
+        conexao.execute(text("DROP SCHEMA public CASCADE"))
+        conexao.execute(text("CREATE SCHEMA public"))
+    command.upgrade(alembic_config, "head")
+    yield engine_do_app
+    engine_do_app.dispose()
 
 
 @pytest.fixture
@@ -61,18 +66,12 @@ def sessoes(engine):
     tabelas = ", ".join(tabela.name for tabela in Base.metadata.sorted_tables)
     with engine.begin() as conexao:
         conexao.execute(text(f"TRUNCATE {tabelas} RESTART IDENTITY CASCADE"))
-    return sessionmaker(bind=engine, autoflush=False)
+    return SessionLocal
 
 
 @pytest.fixture
 def cliente(sessoes):
-    def sessao_postgres():
-        with sessoes() as db:
-            yield db
-
-    app.dependency_overrides[get_db] = sessao_postgres
-    yield TestClient(app)
-    app.dependency_overrides.clear()
+    return TestClient(app)
 
 
 class Loja:
@@ -136,7 +135,7 @@ def loja(sessoes):
 
 
 @pytest.fixture
-def comprar(cliente):
+def comprar(sessoes):
     def _comprar(*itens: tuple[int, int], pagamento: str = "cartao"):
         # Um TestClient por chamada: cada compra pode vir de uma thread diferente.
         return TestClient(app).post(

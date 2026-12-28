@@ -9,8 +9,12 @@ from app.money import Money
 
 def _text(min_length: int, max_length: int):
     # Remove os espaços das pontas antes de medir: "   " não vale como nome.
+    # O PostgreSQL não guarda NUL em texto, por isso o pattern o recusa.
     return StringConstraints(
-        strip_whitespace=True, min_length=min_length, max_length=max_length
+        strip_whitespace=True,
+        min_length=min_length,
+        max_length=max_length,
+        pattern=r"^[^\x00]*$",
     )
 
 
@@ -21,9 +25,9 @@ class CheckoutItem(BaseModel):
 
 class CheckoutRequest(BaseModel):
     customer_name: Annotated[str, _text(2, 120)]
-    customer_email: EmailStr
+    customer_email: Annotated[EmailStr, Field(max_length=180)]
     address: Annotated[str, _text(5, 255)]
-    payment_method: str
+    payment_method: Annotated[str, _text(1, 40)]
     items: list[CheckoutItem]
 
 

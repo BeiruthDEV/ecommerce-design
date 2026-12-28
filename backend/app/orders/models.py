@@ -11,7 +11,7 @@ from app.money import MoneyColumn
 class Order(Base):
     __tablename__ = "orders"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
     customer_name: Mapped[str] = mapped_column(String(120), nullable=False)
     customer_email: Mapped[str] = mapped_column(String(180), nullable=False)
     address: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -34,7 +34,7 @@ class Order(Base):
 class OrderItem(Base):
     __tablename__ = "order_items"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
     order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"), nullable=False)
     product_id: Mapped[int] = mapped_column(ForeignKey("products.id"), nullable=False)
     product_name: Mapped[str] = mapped_column(String(120), nullable=False)

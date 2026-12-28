@@ -60,3 +60,21 @@ def test_n12_espacos_nas_pontas_sao_removidos(loja, cliente):
     resposta = cliente.post("/checkout", json=_pedido(customer_name="  Ana Teste  "))
 
     assert resposta.json()["customer_name"] == "Ana Teste"
+
+
+# O SQLite ignorava o tamanho das colunas e aceitava NUL; o PostgreSQL recusa os dois.
+@pytest.mark.parametrize(
+    "campos",
+    [
+        {"payment_method": "x" * 41},
+        {"customer_email": "a@" + "b" * 60 + "." + "c" * 60 + "." + "d" * 60 + ".com"},
+        {"customer_name": "Ana\x00Teste"},
+        {"address": "Rua A\x00, 10"},
+        {"payment_method": "pix\x00"},
+    ],
+    ids=["metodo_longo", "email_longo", "nome_nul", "endereco_nul", "metodo_nul"],
+)
+def test_texto_que_o_postgres_recusa(loja, cliente_sem_excecao, campos):
+    loja.criar_produto(estoque=1)
+
+    assert cliente_sem_excecao.post("/checkout", json=_pedido(**campos)).status_code == 422
