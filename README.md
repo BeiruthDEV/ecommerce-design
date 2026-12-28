@@ -18,7 +18,7 @@
 
 Sistema de e-commerce com catálogo, checkout, pagamento simulado e gestão de pedidos. O foco é mostrar o que quebra num checkout real e provar, com testes, que deixou de quebrar.
 
-**Em evolução.** O checkout ainda tem falhas conhecidas, como vender a última unidade duas vezes. Elas estão descritas em [`docs/diagnostico.md`](docs/diagnostico.md) e reproduzidas em testes.
+**Em evolução.** As falhas encontradas, com o estado de cada uma, estão em [`docs/diagnostico.md`](docs/diagnostico.md); as decisões, em [`docs/decisoes.md`](docs/decisoes.md).
 
 > 📌 Origem acadêmica — desenvolvido como trabalho da disciplina de Arquitetura e Projeto de Software (Engenharia de Software, Universidade de Vassouras). Sendo evoluído para um projeto mais robusto com deploy, testes e banco de dados relacional em produção.
 
@@ -100,12 +100,12 @@ GET    /notifications
 ## Roadmap
 
 - [x] PostgreSQL com Docker Compose, migrações e CI
-- [ ] Estoque e pedido corretos sob concorrência
+- [x] Estoque e pedido corretos sob concorrência
 - [ ] Reserva com expiração, idempotência e estorno
 - [ ] Testes de caos e carga
 - [ ] Previsão de demanda e reposição de estoque
 - [ ] Deploy
-- [ ] Autenticação nas rotas administrativas
+- [x] Autenticação nas rotas administrativas
 - [ ] Cadastro e login de usuário (JWT)
 - [ ] Painel admin para gestão de produtos e estoque
 

@@ -4,7 +4,7 @@ Estado do back-end no commit `e01ef69`, antes de qualquer correção. Nada em `b
 
 > Este documento é um retrato da Fase 0: caminhos, comandos e resultados valem para o commit `a20c47d`. Para rodar a versão atual, veja [`backend/README.md`](../backend/README.md).
 >
-> **Corrigidas na Fase 1:** 6, N10, N11 e N12. As demais seguem abertas.
+> **Corrigidas na Fase 1:** 6, N10, N11 e N12. **Na Fase 2:** 1 a 4, N2 a N5, N8 e N9 (da N3, falta executar o estorno). Seguem abertas: 5, N1, N6 e N7.
 
 As seis falhas conhecidas foram confirmadas. Outras doze foram encontradas e reproduzidas; as mais graves são a N1 (cobrança perdida e repetida) e a N2 (compra rejeitada que segura estoque).
 

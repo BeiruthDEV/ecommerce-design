@@ -2,6 +2,20 @@
 
 Registro de toda mudança que afeta um cliente. O contrato completo está em [`openapi.json`](openapi.json), conferido por teste a cada push.
 
+## Fase 2
+
+**Quebra o front-end atual:** a aba Pedidos e o painel de notificações passam a receber 401.
+
+| Onde | Antes | Agora |
+|------|-------|-------|
+| `GET /orders`, `GET /orders/{id}`, `PATCH /orders/{id}/status`, `GET /notifications` | Públicas | Exigem `Authorization: Bearer <ADMIN_TOKEN>`; sem ele, 401 |
+| `PATCH /orders/{id}/status` | Aceitava qualquer transição | Só Pendente → Pago ou Cancelado, Pago → Enviado ou Cancelado, Enviado → Entregue. As demais, inclusive repetir o status atual, retornam 409 |
+| `POST /checkout`, campo novo `expected_total` (opcional) | Não existia | Se enviado e diferente do total atual, retorna 409 e nada é cobrado |
+| `POST /checkout`, item repetido | Uma linha por repetição | Uma linha por produto, com as quantidades somadas |
+| `payment_status` | `pendente`, `aprovado`, `cancelado` | Também `recusado` (cartão negado) e `estorno_pendente` (pedido pago e cancelado) |
+
+O token administrativo não deve ir para o navegador de um cliente. O novo front-end precisa separar a loja da área administrativa.
+
 ## Fase 1
 
 Rotas, campos e tipos de resposta não mudaram. Valores em dinheiro continuam sendo números no JSON.
