@@ -106,6 +106,8 @@ GET    /notifications
 - [ ] Previsão de demanda e reposição de estoque
 - [ ] Deploy
 - [ ] Autenticação nas rotas administrativas
+- [ ] Cadastro e login de usuário (JWT)
+- [ ] Painel admin para gestão de produtos e estoque
 
 ---
 
