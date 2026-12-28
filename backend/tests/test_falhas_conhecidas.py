@@ -67,10 +67,10 @@ def test_falha_4a_anonimo_nao_altera_status_do_pedido(loja, cliente):
         ("Pendente", "pendente", "Entregue"),
     ],
 )
-def test_falha_4b_transicao_invalida_e_recusada(loja, cliente, origem, pagamento, destino):
+def test_falha_4b_transicao_invalida_e_recusada(loja, mudar_status, origem, pagamento, destino):
     pedido = loja.criar_pedido(status=origem, payment_status=pagamento)
 
-    resposta = cliente.patch(f"/orders/{pedido}/status", json={"status": destino})
+    resposta = mudar_status(pedido, destino)
 
     # Exige 409, e não "qualquer 4xx": quando a rota pedir autenticação, um 401 faria
     # este teste passar sem que a transição tivesse sido avaliada.

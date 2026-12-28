@@ -38,11 +38,13 @@ def _url_de_teste() -> str:
 
 # Precisa vir antes de importar o app, que cria a engine ao ser carregado.
 os.environ["DATABASE_URL"] = _url_de_teste()
+os.environ["ADMIN_TOKEN"] = TOKEN_DE_TESTE = "token-de-teste"
 
 from app.database import Base, SessionLocal  # noqa: E402
 from app.database import engine as engine_do_app  # noqa: E402
 from app.main import app  # noqa: E402
-from app.models import Order, OrderItem, Product  # noqa: E402
+from app.models import Order, OrderItem, Product, StockMovement  # noqa: E402
+from app.stock.service import MovementKind, record_movement  # noqa: E402
 
 
 @pytest.fixture(scope="session")
@@ -74,6 +76,11 @@ def cliente(sessoes):
     return TestClient(app)
 
 
+@pytest.fixture
+def admin() -> dict[str, str]:
+    return {"Authorization": f"Bearer {TOKEN_DE_TESTE}"}
+
+
 class Loja:
     """Prepara cenários e lê o banco direto, sem depender das rotas testadas."""
 
@@ -83,10 +90,12 @@ class Loja:
     def criar_produto(self, estoque: int, preco: str = "100.00") -> int:
         with self.sessoes.begin() as db:
             produto = Product(
-                name="Produto de teste", description="-", price=Decimal(preco), stock=estoque
+                name="Produto de teste", description="-", price=Decimal(preco), stock=0
             )
             db.add(produto)
             db.flush()
+            if estoque:
+                record_movement(db, produto.id, estoque, MovementKind.INITIAL)
             return produto.id
 
     def criar_pedido(self, status: str, payment_status: str) -> int:
@@ -111,6 +120,35 @@ class Loja:
         with self.sessoes() as db:
             return db.scalar(select(Product.stock).where(Product.id == produto_id))
 
+    def movimentos(self, produto_id: int) -> list[tuple[str, int]]:
+        with self.sessoes() as db:
+            linhas = db.execute(
+                select(StockMovement.kind, StockMovement.quantity)
+                .where(StockMovement.product_id == produto_id)
+                .order_by(StockMovement.id)
+            )
+            return [(str(tipo), quantidade) for tipo, quantidade in linhas]
+
+    def itens_do_pedido(self, pedido_id: int) -> list[tuple[int, int, str]]:
+        with self.sessoes() as db:
+            itens = db.scalars(select(OrderItem).where(OrderItem.order_id == pedido_id))
+            return [(i.product_id, i.quantity, str(i.unit_price)) for i in itens]
+
+    def reajustar(self, produto_id: int, preco: str) -> None:
+        with self.sessoes.begin() as db:
+            db.get(Product, produto_id).price = Decimal(preco)
+
+    def verificar_invariantes(self) -> None:
+        with self.sessoes() as db:
+            saldos = db.execute(
+                select(Product.id, Product.stock, func.coalesce(func.sum(StockMovement.quantity), 0))
+                .outerjoin(StockMovement)
+                .group_by(Product.id)
+            ).all()
+        for produto_id, saldo, soma in saldos:
+            assert saldo >= 0, f"produto {produto_id} com estoque negativo: {saldo}"
+            assert saldo == soma, f"produto {produto_id}: saldo {saldo}, livro {soma}"
+
     def unidades_vendidas(self, produto_id: int) -> int:
         with self.sessoes() as db:
             return db.scalar(
@@ -131,12 +169,15 @@ class Loja:
 
 @pytest.fixture
 def loja(sessoes):
-    return Loja(sessoes)
+    loja = Loja(sessoes)
+    yield loja
+    # Vale para todo teste, inclusive os que não tratam de estoque.
+    loja.verificar_invariantes()
 
 
 @pytest.fixture
 def comprar(sessoes):
-    def _comprar(*itens: tuple[int, int], pagamento: str = "cartao"):
+    def _comprar(*itens: tuple[int, int], pagamento: str = "cartao", **campos):
         # Um TestClient por chamada: cada compra pode vir de uma thread diferente.
         return TestClient(app).post(
             "/checkout",
@@ -146,10 +187,21 @@ def comprar(sessoes):
                 "address": "Rua A, 10",
                 "payment_method": pagamento,
                 "items": [{"product_id": p, "quantity": q} for p, q in itens],
-            },
+            }
+            | campos,
         )
 
     return _comprar
+
+
+@pytest.fixture
+def mudar_status(sessoes, admin):
+    def _mudar_status(pedido_id: int, status: str):
+        return TestClient(app).patch(
+            f"/orders/{pedido_id}/status", json={"status": status}, headers=admin
+        )
+
+    return _mudar_status
 
 
 class Disputa:
@@ -160,21 +212,21 @@ class Disputa:
 
 @pytest.fixture
 def disputa(engine):
-    """Segura cada comprador logo após seu primeiro comando SQL sobre `products`.
+    """Segura cada comprador logo após seu primeiro comando SQL sobre a tabela.
 
-    Ninguém segue até que todos tenham lido o mesmo estoque, o que torna a corrida
+    Ninguém segue até que todos tenham lido o mesmo valor, o que torna a corrida
     determinística. A barreira observa o SQL, e não um método do app, para
     sobreviver à refatoração. Se a correção usar trava no banco, o segundo comprador
     fica preso no PostgreSQL e nunca chega: a espera expira e o primeiro continua.
     """
 
     @contextmanager
-    def _disputa(participantes: int):
+    def _disputa(participantes: int, tabela: str = "products"):
         estado = Disputa(participantes)
 
         def segurar(conn, cursor, statement, parameters, context, executemany):
             thread = threading.get_ident()
-            if thread in estado.chegaram or not re.search(r"\bproducts\b", statement):
+            if thread in estado.chegaram or not re.search(rf"\b{tabela}\b", statement):
                 return
             estado.chegaram.add(thread)
             try:

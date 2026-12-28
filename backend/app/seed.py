@@ -2,6 +2,8 @@ from decimal import Decimal
 
 from app.database import SessionLocal
 from app.models import Product
+from app.stock.models import MovementKind
+from app.stock.service import record_movement
 
 
 PRODUCTS = [
@@ -50,7 +52,11 @@ def run_seed() -> None:
         if existing:
             print("Seed ignorado: produtos ja cadastrados.")
             return
-        db.add_all(Product(**product) for product in PRODUCTS)
+        for data in PRODUCTS:
+            product = Product(**data | {"stock": 0})
+            db.add(product)
+            db.flush()
+            record_movement(db, product.id, data["stock"], MovementKind.INITIAL)
         db.commit()
         print("Seed concluido: produtos iniciais cadastrados.")
     finally:
