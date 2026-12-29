@@ -167,7 +167,7 @@ export function CartPage({
             </h2>
             <button
               type="button"
-              className="link min-h-[44px] text-[0.9375rem] font-medium"
+              className="link min-h-[44px] text-note font-medium"
               onClick={() => {
                 onFormChange({ ...form, ...DEMO });
                 setErrors({});
@@ -218,7 +218,7 @@ export function CartPage({
             <button ref={submit} type="submit" className="btn btn-buy mt-6 w-full" disabled={busy}>
               {busy ? "Enviando..." : "Finalizar pedido"}
             </button>
-            <p className="quiet mt-3 text-center text-[0.875rem] leading-snug">
+            <p className="quiet mt-3 text-center text-note leading-snug">
               Pagamento simulado. Nada será cobrado.
             </p>
           </div>
@@ -227,7 +227,7 @@ export function CartPage({
 
       <div className="cart-bar on-green" data-open={!submitVisible}>
         <p className="num leading-tight">
-          <span className="quiet block text-[0.8125rem]">Total</span>
+          <span className="quiet block text-fine">Total</span>
           <span className="text-xl font-semibold tracking-[-0.02em]">{currency.format(price.total)}</span>
         </p>
         <button type="submit" className="btn btn-buy" disabled={busy}>

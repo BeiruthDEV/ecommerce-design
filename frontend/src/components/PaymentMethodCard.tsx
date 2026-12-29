@@ -35,7 +35,7 @@ export function PaymentMethodCard({ method, selected, total, onSelect }: Payment
       />
       <span>
         <span className="block text-lg font-semibold leading-snug">{title}</span>
-        <span id={`pagamento-${method}`} className="quiet block text-[0.9375rem] leading-snug">
+        <span id={`pagamento-${method}`} className="quiet block text-note leading-snug">
           {description}
           {refused && (
             <span className="alert-text mt-1 block font-medium">

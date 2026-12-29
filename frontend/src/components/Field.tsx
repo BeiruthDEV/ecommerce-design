@@ -26,7 +26,7 @@ export function Field({ id, label, value, error, onChange, ref, ...rest }: Field
         aria-describedby={error ? `${id}-erro` : undefined}
       />
       {error && (
-        <p id={`${id}-erro`} className="alert-text mt-2 text-[0.9375rem] font-medium leading-snug">
+        <p id={`${id}-erro`} className="alert-text mt-2 text-note font-medium leading-snug">
           {error}
         </p>
       )}

@@ -33,6 +33,7 @@ export function OrdersPage({
   onRebuild,
 }: OrdersPageProps) {
   const [allNotifications, setAllNotifications] = useState(false);
+  const [allOrders, setAllOrders] = useState(false);
   const visible = allNotifications ? notifications : notifications.slice(0, SHOWN);
 
   return (
@@ -99,9 +100,21 @@ export function OrdersPage({
                 }
               />
             ) : (
-              orders.map((order) => (
-                <OrderCard key={order.id} order={order} busy={busy} onStatusChange={onStatusChange} />
-              ))
+              <>
+                {(allOrders ? orders : orders.slice(0, SHOWN)).map((order) => (
+                  <OrderCard key={order.id} order={order} busy={busy} onStatusChange={onStatusChange} />
+                ))}
+                {orders.length > SHOWN && (
+                  <button
+                    type="button"
+                    className="btn btn-line"
+                    aria-expanded={allOrders}
+                    onClick={() => setAllOrders((value) => !value)}
+                  >
+                    {allOrders ? "Mostrar só os recentes" : `Ver todos os ${orders.length} pedidos`}
+                  </button>
+                )}
+              </>
             )}
           </div>
 
@@ -128,7 +141,7 @@ export function OrdersPage({
                       aria-expanded={allNotifications}
                       onClick={() => setAllNotifications((value) => !value)}
                     >
-                      {allNotifications ? "Mostrar menos" : `Ver todos os ${notifications.length}`}
+                      {allNotifications ? "Mostrar menos" : `Ver todos os ${notifications.length} avisos`}
                     </button>
                   )}
                 </>

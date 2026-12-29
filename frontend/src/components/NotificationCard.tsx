@@ -7,10 +7,10 @@ export function NotificationCard({ notification }: { notification: Notification 
   // O canal já aparece no título da linha; repetir no texto só ocupa espaço.
   const text = ptBR(notification.message).replace(/^(Painel: |E-mail simulado para )/, "");
   return (
-    <li className="border-t border-[color:var(--rule)] py-4 text-[0.9375rem] leading-snug">
+    <li className="border-t border-[color:var(--rule)] py-4 text-note leading-snug">
       <div className="flex items-baseline justify-between gap-4">
         <strong className="font-semibold">{CHANNELS[notification.channel] ?? notification.channel}</strong>
-        <span className="quiet num text-[0.875rem]">{formatDateTime(notification.created_at)}</span>
+        <span className="quiet num text-note">{formatDateTime(notification.created_at)}</span>
       </div>
       <p className="quiet mt-1 break-words">{upperFirst(text)}</p>
     </li>

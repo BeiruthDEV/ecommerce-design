@@ -24,7 +24,7 @@ export function Footer() {
             </li>
           </ul>
         </div>
-        <div className="quiet grid gap-4 text-[0.9375rem] md:col-span-6 md:col-start-7 md:grid-cols-2 md:gap-8 md:self-end">
+        <div className="quiet grid gap-4 text-note md:col-span-6 md:col-start-7 md:grid-cols-2 md:gap-8 md:self-end">
           <p>
             As imagens são ilustrações originais em 3D, feitas para este projeto. Não são fotos dos
             produtos.

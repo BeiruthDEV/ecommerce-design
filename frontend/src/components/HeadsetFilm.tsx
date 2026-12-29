@@ -201,7 +201,7 @@ export function HeadsetFilm({ product, features, inCart, onAdd }: HeadsetFilmPro
   const buy = (
     <>
       <p className="num text-2xl font-bold tracking-[-0.025em]">{currency.format(product.price)}</p>
-      <p className="quiet num mb-5 mt-1.5 text-[0.9375rem]">{stockText(product)}</p>
+      <p className="quiet num mb-5 mt-1.5 text-note">{stockText(product)}</p>
       <AddButton product={product} inCart={inCart} onAdd={onAdd} />
     </>
   );

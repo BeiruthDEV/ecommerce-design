@@ -58,8 +58,8 @@ export function CompareTable({ products, quantityOf, onAdd }: CompareTableProps)
                   shape="round"
                 />
               </div>
-              <p className="quiet mt-3 text-[0.9375rem]">{ptBR(product.description)}</p>
-              <p className="quiet mt-1 text-[0.9375rem]">
+              <p className="quiet mt-3 text-note">{ptBR(product.description)}</p>
+              <p className="quiet mt-1 text-note">
                 {stockText(product)}. Frete comprando só esta peça: {shippingAlone(product).replace("Grátis", "grátis")}.
               </p>
             </li>
@@ -72,7 +72,7 @@ export function CompareTable({ products, quantityOf, onAdd }: CompareTableProps)
   return (
     <table className="w-full border-collapse text-left">
       <caption className="sr-only">Comparação das peças por estoque, frete e preço</caption>
-      <thead className="quiet text-[0.9375rem]">
+      <thead className="quiet text-note">
         <tr>
           <th scope="col" className="pb-3 font-medium">
             Peça
@@ -109,7 +109,7 @@ export function CompareTable({ products, quantityOf, onAdd }: CompareTableProps)
                   <span className="block text-xl font-semibold leading-tight tracking-[-0.02em]">
                     {ptBR(product.name)}
                   </span>
-                  <span className="quiet mt-1 block max-w-[52ch] text-[0.9375rem] leading-snug">
+                  <span className="quiet mt-1 block max-w-[52ch] text-note leading-snug">
                     {ptBR(product.description)}
                   </span>
                 </div>

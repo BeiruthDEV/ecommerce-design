@@ -32,12 +32,12 @@ export function OrderCard({ order, busy, onStatusChange }: OrderCardProps) {
         <div className="min-w-0">
           <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
             <div>
-              <h3 id={`${id}-title`} className="title text-[1.75rem]">
+              <h3 id={`${id}-title`} className="title text-price">
                 Pedido {order.id}
               </h3>
               <p className="quiet num mt-2 leading-tight">{formatDateTime(order.created_at)}</p>
             </div>
-            <p className="num text-[1.75rem] font-bold leading-none tracking-[-0.03em]">
+            <p className="num text-price font-bold leading-none tracking-[-0.03em]">
               {currency.format(order.total)}
             </p>
           </div>
@@ -45,7 +45,7 @@ export function OrderCard({ order, busy, onStatusChange }: OrderCardProps) {
           <div className="mt-7 grid gap-x-8 gap-y-5 sm:grid-cols-[1fr_auto] sm:items-end">
             <StatusTrack status={order.status} />
             <label className="flex items-center gap-3 sm:block">
-              <span className="quiet block text-[0.875rem] leading-tight sm:mb-1.5">Mudar status</span>
+              <span className="quiet block text-note leading-tight sm:mb-1.5">Mudar status</span>
               <select
                 className="select"
                 value={order.status}
@@ -75,13 +75,13 @@ export function OrderCard({ order, busy, onStatusChange }: OrderCardProps) {
                 <span>{currency.format(item.unit_price * item.quantity)}</span>
               </li>
             ))}
-            <li className="quiet flex flex-wrap justify-between gap-x-6 border-t border-[color:var(--rule)] pt-2.5 text-[0.9375rem]">
+            <li className="quiet flex flex-wrap justify-between gap-x-6 border-t border-[color:var(--rule)] pt-2.5 text-note">
               <span>Frete: {order.shipping === 0 ? "grátis" : currency.format(order.shipping)}</span>
               {order.discount > 0 && <span>Desconto: {currency.format(order.discount)}</span>}
             </li>
           </ul>
 
-          <dl className="mt-6 grid gap-x-8 gap-y-4 text-[0.9375rem] leading-snug sm:grid-cols-2">
+          <dl className="mt-6 grid gap-x-8 gap-y-4 text-note leading-snug sm:grid-cols-2">
             <div>
               <dt className="quiet">Pagamento simulado</dt>
               <dd className="num mt-1 break-words font-medium">
@@ -113,7 +113,7 @@ function StatusTrack({ status }: { status: string }) {
   }
   const current = STEPS.indexOf(status);
   return (
-    <ol className="track text-[0.875rem] leading-tight sm:text-[0.9375rem]" aria-label={`Status: ${status}`}>
+    <ol className="track text-note leading-tight" aria-label={`Status: ${status}`}>
       {STEPS.map((step, index) => (
         <li
           key={step}

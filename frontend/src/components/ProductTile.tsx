@@ -23,10 +23,10 @@ function Purchase({ product, inCart, onAdd }: TileProps) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 xl:gap-x-10">
       <div>
-        <p className="num text-[1.625rem] font-bold leading-none tracking-[-0.025em]">
+        <p className="num text-price font-bold leading-none tracking-[-0.025em]">
           {currency.format(product.price)}
         </p>
-        <p className="quiet num mt-2 text-[0.9375rem] leading-tight">
+        <p className="quiet num mt-2 text-note leading-tight">
           {stockText(product)}
           {inCart > 0 && (
             <>

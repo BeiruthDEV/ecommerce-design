@@ -26,7 +26,7 @@ export function ShippingScale({ subtotal, compact = false }: { subtotal: number;
     }`;
 
   return (
-    <div className={compact ? "text-[0.9375rem] leading-tight" : "leading-tight"}>
+    <div className={compact ? "text-note leading-tight" : "leading-tight"}>
       <p className={compact ? "num mb-4" : "num mb-7 text-xl font-medium leading-snug"}>{statusOf(subtotal)}</p>
       <div className="relative h-4" aria-hidden="true">
         <div className="absolute inset-x-0 top-1/2 h-[2px] -translate-y-1/2 bg-[color:var(--rule)]" />
@@ -42,7 +42,7 @@ export function ShippingScale({ subtotal, compact = false }: { subtotal: number;
           {compact ? "" : "Frete "}
           {currency.format(SHIPPING_FEE)}
         </p>
-        <div className="relative max-[359px]:text-[0.8125rem]">
+        <div className="relative max-[359px]:text-fine">
           <p className="num absolute left-0 -translate-x-1/2 whitespace-nowrap text-center">
             <span className="block font-semibold">{wholeCurrency.format(FREE_SHIPPING_FROM)}</span>
             <span className="quiet mt-1 block">Frete grátis</span>

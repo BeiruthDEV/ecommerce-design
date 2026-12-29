@@ -13,7 +13,7 @@ export function Header({ activeTab, cartCount, orderCount }: HeaderProps) {
       <nav className="nav" aria-label="Principal">
         <a
           href={hrefOf("products")}
-          className="mr-auto inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full text-[1.0625rem] font-extrabold tracking-[-0.045em] max-[359px]:text-[0.9375rem]"
+          className="mr-auto inline-flex min-h-[44px] items-center whitespace-nowrap rounded-full text-[1.0625rem] font-extrabold tracking-[-0.045em] max-[359px]:text-note"
         >
           Design Shop
         </a>

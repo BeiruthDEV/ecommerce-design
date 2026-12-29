@@ -39,7 +39,7 @@ export function Notice({ notice, onDismiss }: NoticeProps) {
       {shown?.product && <Thumb product={shown.product} className="-ml-3 h-11 w-14 rounded-[14px]" />}
       <p className="flex-1 py-2">{shown?.text}</p>
       {shown?.product && (
-        <a href={hrefOf("cart")} onClick={onDismiss} className="btn btn-line min-h-[44px] px-4 text-[0.9375rem]">
+        <a href={hrefOf("cart")} onClick={onDismiss} className="btn btn-line min-h-[44px] px-4 text-note">
           Ver carrinho
         </a>
       )}

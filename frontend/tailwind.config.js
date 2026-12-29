@@ -7,6 +7,11 @@ export default {
       fontFamily: {
         sans: ['"Manrope Variable"', "Manrope", "system-ui", "-apple-system", '"Segoe UI"', "sans-serif"],
       },
+      fontSize: {
+        fine: "0.8125rem",
+        note: "0.9375rem",
+        price: "1.625rem",
+      },
       transitionTimingFunction: {
         out: "var(--ease-out)",
         "in-out": "var(--ease-in-out)",

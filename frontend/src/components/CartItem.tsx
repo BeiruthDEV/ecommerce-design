@@ -24,7 +24,7 @@ export function CartItem({ item, onQuantityChange, onRemove }: CartItemProps) {
 
       <div className="min-w-0">
         <h3 className="text-xl font-semibold leading-tight tracking-[-0.02em]">{name}</h3>
-        <p className="quiet num mt-1 text-[0.9375rem] leading-tight">
+        <p className="quiet num mt-1 text-note leading-tight">
           {currency.format(product.price)} cada
         </p>
       </div>
@@ -55,7 +55,7 @@ export function CartItem({ item, onQuantityChange, onRemove }: CartItemProps) {
           </button>
         </div>
         {atLimit && (
-          <p className="quiet mt-1.5 text-[0.8125rem] leading-tight">Máximo em estoque: {product.stock}</p>
+          <p className="quiet mt-1.5 text-fine leading-tight">Máximo em estoque: {product.stock}</p>
         )}
       </div>
 

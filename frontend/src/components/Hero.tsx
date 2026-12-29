@@ -365,7 +365,7 @@ export function Hero({ products, quantityOf, onAdd }: HeroProps) {
                       onAdd={onAdd}
                       shape="round"
                     />
-                    <span className="num text-[0.9375rem] font-medium lg:text-lg">
+                    <span className="num text-note font-medium lg:text-lg">
                       {currency.format(product.price)}
                     </span>
                   </div>
@@ -383,7 +383,7 @@ export function Hero({ products, quantityOf, onAdd }: HeroProps) {
           </p>
           <div className="flex items-center gap-5 md:flex-col md:items-end md:gap-3">
             {cheapest !== null && (
-              <span className="quiet num order-2 text-[0.9375rem] leading-tight md:order-none">
+              <span className="quiet num order-2 text-note leading-tight md:order-none">
                 Peças a partir de {currency.format(cheapest)}
               </span>
             )}
