@@ -9,6 +9,8 @@ from dataclasses import dataclass, field
 import httpx
 
 MAX_TENTATIVAS = 8
+# Acima disso a fila interna do httpx consome a CPU, e a carga não chega à API.
+REQUISICOES_SIMULTANEAS = 300
 
 
 @dataclass
@@ -18,6 +20,9 @@ class Resultado:
     latencias_ms: list[float] = field(default_factory=list)
     confirmados: set[int] = field(default_factory=set)
     pagamentos: Counter = field(default_factory=Counter)
+    vagas: asyncio.Semaphore = field(
+        default_factory=lambda: asyncio.Semaphore(REQUISICOES_SIMULTANEAS)
+    )
 
 
 class Comprador:
@@ -58,11 +63,12 @@ class Comprador:
 
     async def _tentar(self, api: httpx.AsyncClient, r: Resultado) -> dict | None:
         for _ in range(MAX_TENTATIVAS):
-            inicio = time.perf_counter()
             try:
-                resposta = await api.post(
-                    "/checkout", json=self.corpo, headers={"Idempotency-Key": self.chave}
-                )
+                async with r.vagas:
+                    inicio = time.perf_counter()
+                    resposta = await api.post(
+                        "/checkout", json=self.corpo, headers={"Idempotency-Key": self.chave}
+                    )
             except httpx.HTTPError as erro:
                 r.respostas[type(erro).__name__] += 1
                 codigo = None

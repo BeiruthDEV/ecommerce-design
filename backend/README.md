@@ -44,6 +44,14 @@ python -m pytest
 
 Os testes usam um banco separado (`ecommerce_test`) e sobem o próprio gateway simulado.
 
+### Caos e carga
+
+Sobe um ambiente à parte (portas 5434, 8100 e 9100), derruba API, worker e banco durante as compras e confere os invariantes no fim. Precisa do Docker e leva de 1 a 3 minutos:
+
+```bash
+python -m chaos.run --semente 42
+```
+
 ## Desenvolver sem recompilar a imagem
 
 Com o `.env` criado, suba só o banco (`docker compose up -d db`) e rode:
@@ -89,5 +97,6 @@ Os testes falham se um dos dois for esquecido.
 | `app/worker.py` | Processo que executa a outbox e expira reservas |
 | `app/notifications` | Avisos de mudança de status |
 | `app/money.py` | Regra única de arredondamento |
+| `chaos` | Simulador de compradores e quedas |
 | `gateway_sim` | Gateway de pagamento simulado; não faz parte do sistema |
 | `migrations` | Esquema do banco |
