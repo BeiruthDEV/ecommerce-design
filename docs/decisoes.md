@@ -167,3 +167,29 @@ Rodado com o código sabotado de propósito, sempre com a semente 42:
 | Timeout do gateway tratado como falha, cobrando de novo com outra chave | Acusou: 16 cobranças sem pedido |
 
 O próprio simulador tinha um defeito: com milhares de requisições na fila do cliente HTTP, ele gastava a CPU e a carga não chegava à API. Hoje limita a 300 simultâneas.
+
+## Fase 5: problemas do mundo físico
+
+As regras estão em [`regras.md`](regras.md). Aqui ficam só as escolhas de projeto.
+
+| Decisão | Alternativa descartada |
+|---------|------------------------|
+| Cancelar na separação deixa o saldo como está até alguém confirmar a volta | Devolver na hora: o sistema venderia um produto que está numa caixa fechada |
+| Contagem grava a diferença | Gravar o valor contado: apagaria as vendas feitas durante a contagem |
+| Falta cancela pedidos por uma ordem fixa | Deixar o saldo negativo e avisar: quebra o invariante e só adia a má notícia para o cliente |
+| Entrega dividida vira duas linhas da compra | Um campo de observação: não daria para saber o que está atrasado nem quanto esperar |
+| Tabela `refunds`, uma linha e uma chave por estorno | Só o status no pedido: não representa devolução parcial nem distingue repetição de novo estorno |
+| Cada devolução paga a diferença entre dois totais acumulados | Arredondar cada uma: sete devoluções poderiam somar centavos a mais que o pago |
+| Avaria entra e sai do livro | Não registrar a entrada: o prejuízo ficaria invisível |
+
+O gateway simulado passou a aceitar estorno parcial com chave. **Um gateway real precisa das duas coisas**; confira antes da troca.
+
+### Limitações
+
+- Falta cancela o pedido inteiro, mesmo que só um item tenha sumido. Atender em parte exigiria combinar com o cliente.
+- Devolução parcial não gera aviso ao cliente; só a total.
+- Separação é opcional: `Pago` ainda pode ir direto para `Enviado`, para não quebrar o cliente atual. Sem ela, a regra S1 não protege.
+
+### Os testes detectam a remoção de cada proteção?
+
+20 de 20 casos. Na primeira rodada foram 18: o teste do limite de devolução passava porque o pedido já estava `Devolvido`, e não por causa do limite. Os dois testes foram reforçados.

@@ -2,6 +2,17 @@
 
 Registro de toda mudança que afeta um cliente. O contrato completo está em [`openapi.json`](openapi.json), conferido por teste a cada push.
 
+## Fase 5
+
+| Onde | Antes | Agora |
+|------|-------|-------|
+| `status` do pedido | 5 valores | Mais `Em separacao` e `Devolvido`. Um cliente que trata os valores um a um precisa conhecê-los |
+| `PATCH /orders/{id}/status` | Pago → Enviado ou Cancelado | Também Pago → Em separacao → Enviado ou Cancelado. `Devolvido` retorna 409: use `/returns` |
+| Pedido, campos novos `delivered_at`, `restock_pending` e `refunds` | Não existiam | Data da entrega, itens a recolocar e lista de estornos |
+| Devolução parcial | Não existia | `payment_status` continua `aprovado`; o valor devolvido está em `refunds` |
+
+Rotas novas, todas administrativas: `POST /products/{id}/counts`, `POST /orders/{id}/restock`, `POST /orders/{id}/returns`, `GET` e `POST /suppliers`, `GET` e `POST /purchase-orders`, `GET /purchase-orders/{id}`, `POST /purchase-orders/{id}/receipts`, `PUT /purchase-orders/{id}/schedule`.
+
 ## Fase 4
 
 | Onde | Antes | Agora |

@@ -90,8 +90,9 @@ Os testes falham se um dos dois for esquecido.
 | Pasta | Responsabilidade |
 |-------|------------------|
 | `app/products` | Catálogo |
-| `app/orders` | Checkout, pedidos e status |
-| `app/stock` | Saldo e livro de movimentações |
+| `app/orders` | Checkout, pedidos, status e devoluções |
+| `app/stock` | Saldo, livro de movimentações e contagem física |
+| `app/purchasing` | Fornecedores, compras e recebimento |
 | `app/payments` | Cliente do gateway, webhook e resultado dos pagamentos |
 | `app/outbox` | Tarefas externas gravadas junto com o pedido |
 | `app/worker.py` | Processo que executa a outbox e expira reservas |

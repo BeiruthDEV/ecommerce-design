@@ -103,6 +103,7 @@ GET    /notifications
 - [x] Estoque e pedido corretos sob concorrência
 - [x] Reserva com expiração, idempotência e estorno
 - [x] Testes de caos e carga
+- [x] Contagem, devolução e compras de fornecedores
 - [ ] Previsão de demanda e reposição de estoque
 - [ ] Deploy
 - [x] Autenticação nas rotas administrativas
