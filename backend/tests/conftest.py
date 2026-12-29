@@ -215,6 +215,9 @@ class Loja:
                 )
             )
             db.execute(
+                update(StockMovement).values(created_at=StockMovement.created_at - delta)
+            )
+            db.execute(
                 update(PurchaseLine).values(expected_on=PurchaseLine.expected_on - delta)
             )
             db.execute(
