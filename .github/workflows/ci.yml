@@ -29,3 +29,17 @@ jobs:
       - run: python -m pytest
       - if: failure()
         run: docker compose logs
+
+  # Processos separados e quedas de verdade: já pegou um worker parado que os testes não viam.
+  caos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: python -m chaos.run --compradores 200 --unidades 40 --duracao 10 --quedas 3
