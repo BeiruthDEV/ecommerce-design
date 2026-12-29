@@ -6,7 +6,9 @@ from dataclasses import dataclass
 import psycopg
 from psycopg.rows import dict_row
 
-ATENDIDOS = {"Pago", "Enviado", "Entregue"}
+ATENDIDOS = {"Pago", "Em separacao", "Enviado", "Entregue"}
+
+AUSENTE = {"captures": 0, "amount_cents": 0, "refunded_cents": 0, "status": "ausente"}
 
 
 @dataclass
@@ -43,16 +45,15 @@ def verificar(
 
     dinheiro = []
     for p in pedidos:
-        c = por_chave.get(p["payment_key"], {"captures": 0, "refunds": 0, "status": "ausente"})
-        retido = c["captures"] - c["refunds"]
-        atendido = p["status"] in ATENDIDOS
-        if retido != int(atendido):
+        c = por_chave.get(p["payment_key"], AUSENTE)
+        total = int(p["total"] * 100)
+        retido = c["captures"] * c["amount_cents"] - c["refunded_cents"]
+        if retido != (total if p["status"] in ATENDIDOS else 0):
             dinheiro.append(
                 f"pedido {p['id']} {p['status']}/{p['payment_status']}: gateway {c['status']}, "
-                f"{c['captures']} cobrança(s) e {c['refunds']} estorno(s)"
+                f"{c['captures']} cobrança(s) de {c['amount_cents']} e "
+                f"{c['refunded_cents']} estornados, total {total}"
             )
-        elif c["captures"] and c["amount_cents"] != int(p["total"] * 100):
-            dinheiro.append(f"pedido {p['id']}: cobrado {c['amount_cents']}, total {p['total']}")
 
     return [
         Invariante(

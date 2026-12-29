@@ -53,7 +53,15 @@ os.environ |= {
 from app.database import Base, SessionLocal  # noqa: E402
 from app.database import engine as engine_do_app  # noqa: E402
 from app.main import app  # noqa: E402
-from app.models import Order, OrderItem, OutboxTask, Product, StockMovement  # noqa: E402
+from app.models import (  # noqa: E402
+    Order,
+    OrderItem,
+    OutboxTask,
+    Product,
+    PurchaseLine,
+    Refund,
+    StockMovement,
+)
 from app.stock.service import MovementKind, record_movement  # noqa: E402
 from app.worker import expire_next_reservation, run_next_task  # noqa: E402
 
@@ -172,6 +180,13 @@ class Loja:
                 .outerjoin(StockMovement)
                 .group_by(Product.id)
             ).all()
+            estornado_demais = db.scalars(
+                select(Order.id)
+                .join(Refund)
+                .group_by(Order.id)
+                .having(func.sum(Refund.amount) > Order.total)
+            ).all()
+        assert not estornado_demais, f"estorno acima do total: pedidos {estornado_demais}"
         for produto_id, saldo, soma in saldos:
             assert saldo >= 0, f"produto {produto_id} com estoque negativo: {saldo}"
             assert saldo == soma, f"produto {produto_id}: saldo {saldo}, livro {soma}"
@@ -196,7 +211,11 @@ class Loja:
                 update(Order).values(
                     created_at=Order.created_at - delta,
                     reserved_until=Order.reserved_until - delta,
+                    delivered_at=Order.delivered_at - delta,
                 )
+            )
+            db.execute(
+                update(PurchaseLine).values(expected_on=PurchaseLine.expected_on - delta)
             )
             db.execute(
                 update(OutboxTask).values(available_at=OutboxTask.available_at - delta)
@@ -259,6 +278,17 @@ def mudar_status(sessoes, admin):
         )
 
     return _mudar_status
+
+
+@pytest.fixture
+def deposito(sessoes, admin):
+    """Chama uma rota administrativa: deposito("POST", "/products/1/counts", counted=3)."""
+
+    def _deposito(metodo: str, rota: str, **corpo):
+        # Um TestClient por chamada, como em `comprar`.
+        return TestClient(app).request(metodo, rota, json=corpo, headers=admin)
+
+    return _deposito
 
 
 @pytest.fixture
