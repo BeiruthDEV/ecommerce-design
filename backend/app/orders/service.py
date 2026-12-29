@@ -1,26 +1,32 @@
+from decimal import Decimal
+
 from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from app.database import utcnow
 from app.orders.models import Order, OrderStatus, PaymentStatus
 from app.outbox.models import TaskKind
 from app.outbox.service import enqueue
+from app.payments.models import Refund
 from app.stock.models import MovementKind
 from app.stock.service import record_movement
 
 TRANSITIONS: dict[str, set[str]] = {
     OrderStatus.PENDING: {OrderStatus.PAID, OrderStatus.CANCELLED},
-    OrderStatus.PAID: {OrderStatus.SHIPPED, OrderStatus.CANCELLED},
+    OrderStatus.PAID: {OrderStatus.PICKING, OrderStatus.SHIPPED, OrderStatus.CANCELLED},
+    OrderStatus.PICKING: {OrderStatus.SHIPPED, OrderStatus.CANCELLED},
     OrderStatus.SHIPPED: {OrderStatus.DELIVERED},
-    OrderStatus.DELIVERED: set(),
+    OrderStatus.DELIVERED: {OrderStatus.RETURNED},
     OrderStatus.CANCELLED: set(),
+    OrderStatus.RETURNED: set(),
 }
 
 
 def list_orders(db: Session) -> list[Order]:
     return (
         db.query(Order)
-        .options(selectinload(Order.items))
+        .options(selectinload(Order.items), selectinload(Order.refunds))
         .order_by(Order.created_at.desc())
         .all()
     )
@@ -56,6 +62,10 @@ def update_status(db: Session, order_id: int, status: str) -> Order:
         raise HTTPException(
             status_code=409, detail="O pagamento so pode ser confirmado pelo gateway"
         )
+    if status == OrderStatus.RETURNED:
+        raise HTTPException(
+            status_code=409, detail="Registre a devolucao em /orders/{id}/returns"
+        )
     transition(db, order, status)
     db.commit()
     return order
@@ -70,11 +80,32 @@ def transition(db: Session, order: Order, status: str) -> None:
         )
     old_status, order.status = order.status, status
     if status == OrderStatus.CANCELLED:
-        for item in sorted(order.items, key=lambda item: item.product_id):
-            record_movement(db, item.product_id, item.quantity, MovementKind.RETURN, order.id)
+        if old_status == OrderStatus.PICKING:
+            # Os produtos estão numa caixa, não na prateleira. O dinheiro volta já; o
+            # saldo, só em `restock`.
+            order.restock_pending = True
+        else:
+            for item in sorted(order.items, key=lambda item: item.product_id):
+                record_movement(
+                    db, item.product_id, item.quantity, MovementKind.RETURN, order.id
+                )
         if order.payment_status == PaymentStatus.APPROVED:
-            order.payment_status = PaymentStatus.REFUND_PENDING
-            enqueue(db, TaskKind.REFUND, order.id)
+            request_refund(db, order, order.total)
         elif order.payment_status == PaymentStatus.PENDING:
             enqueue(db, TaskKind.CLOSE, order.id)
+    elif status == OrderStatus.DELIVERED:
+        order.delivered_at = utcnow()
     enqueue(db, TaskKind.NOTIFY, order.id, message=f"{old_status} para {status}")
+
+
+def request_refund(db: Session, order: Order, amount: Decimal) -> None:
+    """Único caminho para devolver dinheiro. Exige o pedido travado por quem chama."""
+    if not amount:
+        return
+    refunded = sum((refund.amount for refund in order.refunds), Decimal(0)) + amount
+    if refunded > order.total:
+        raise RuntimeError(f"pedido {order.id}: estorno de {refunded} acima de {order.total}")
+    order.refunds.append(Refund(order_id=order.id, amount=amount))
+    if refunded == order.total:
+        order.payment_status = PaymentStatus.REFUND_PENDING
+    enqueue(db, TaskKind.REFUND, order.id)

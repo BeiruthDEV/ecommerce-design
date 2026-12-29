@@ -110,6 +110,8 @@ def _refund_due(order: Order, returned: Counter) -> Decimal:
     Cada devolução paga a diferença entre dois totais acumulados: assim os centavos
     arredondados não se somam, e devolver tudo aos poucos dá o mesmo que de uma vez.
     """
+    if not order.subtotal:
+        return Decimal(0)
     if returned == Counter({item.product_id: item.quantity for item in order.items}):
         return order.total  # inclui o frete
     value = sum(

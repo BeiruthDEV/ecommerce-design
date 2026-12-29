@@ -37,8 +37,10 @@ def cancel_charge(key: str) -> Charge:
     return _charge(_request("POST", f"/charges/{key}/cancel"))
 
 
-def refund_charge(key: str) -> Charge:
-    return _charge(_request("POST", f"/charges/{key}/refund"))
+def refund_charge(key: str, refund_key: str, amount: Decimal) -> Charge:
+    """Repetir com a mesma `refund_key` não devolve de novo."""
+    body = {"refund_key": refund_key, "amount_cents": to_cents(amount)}
+    return _charge(_request("POST", f"/charges/{key}/refund", json=body))
 
 
 def _request(method: str, url: str, not_found_ok: bool = False, **kwargs) -> httpx.Response:

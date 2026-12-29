@@ -4,10 +4,10 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.database import MAX_INTEGER, RecordId, text_field
+from app.database import RecordId, text_field
 from app.money import Money
 
-Quantity = Annotated[int, Field(gt=0, le=MAX_INTEGER)]
+Quantity = Annotated[int, Field(gt=0, le=1_000_000)]
 
 
 class SupplierRequest(BaseModel):

@@ -6,7 +6,8 @@ em memória e falha de propósito. Não faz parte do sistema e não importa nada
 O que ele promete, como os gateways reais:
 - a mesma chave nunca gera duas cobranças;
 - cancelar uma chave impede que ela seja cobrada depois;
-- estornar duas vezes devolve o dinheiro uma vez.
+- repetir um estorno com a mesma chave devolve o dinheiro uma vez;
+- a soma dos estornos nunca passa do valor cobrado.
 """
 
 import hashlib
@@ -56,11 +57,17 @@ class ChargeRequest(BaseModel):
     amount_cents: int
 
 
+class RefundRequest(BaseModel):
+    refund_key: str
+    amount_cents: int
+
+
 class Gateway:
     def __init__(self) -> None:
         self.lock = threading.Lock()
         self.webhooks = ThreadPoolExecutor(16)
         self.charges: dict[str, dict] = {}
+        self.refund_keys: set[str] = set()
         self.configure(Settings())
 
     def configure(self, settings: Settings) -> None:
@@ -126,6 +133,7 @@ class Gateway:
                 "amount_cents": cents,
                 "captures": int(status == "aprovado"),
                 "refunds": 0,
+                "refunded_cents": 0,
             }
             self.charges[request.key] = charge
             return dict(charge)
@@ -152,20 +160,25 @@ class Gateway:
                     "amount_cents": 0,
                     "captures": 0,
                     "refunds": 0,
+                    "refunded_cents": 0,
                 },
             )
             if charge["status"] == "pendente":
                 charge["status"] = "cancelado"
             return dict(charge)
 
-    def refund(self, key: str) -> dict:
+    def refund(self, key: str, request: RefundRequest) -> dict:
         with self.lock:
             charge = self._get(key)
-            if charge["status"] == "aprovado":
-                charge["status"] = "estornado"
+            if request.refund_key not in self.refund_keys:
+                refunded = charge["refunded_cents"] + request.amount_cents
+                if charge["status"] != "aprovado" or refunded > charge["amount_cents"]:
+                    raise HTTPException(409, f"Estorno recusado: cobranca {charge['status']}")
+                self.refund_keys.add(request.refund_key)
                 charge["refunds"] += 1
-            elif charge["status"] != "estornado":
-                raise HTTPException(409, f"Cobranca {charge['status']}")
+                charge["refunded_cents"] = refunded
+                if refunded == charge["amount_cents"]:
+                    charge["status"] = "estornado"
             return dict(charge)
 
     def get(self, key: str) -> dict:
@@ -232,8 +245,8 @@ def cancel_charge(key: str):
 
 
 @app.post("/charges/{key}/refund")
-def refund_charge(key: str):
-    return gateway.run(lambda: gateway.refund(key))
+def refund_charge(key: str, request: RefundRequest):
+    return gateway.run(lambda: gateway.refund(key, request))
 
 
 # Controle da simulação: não existe num gateway real.
@@ -248,6 +261,7 @@ def configure(settings: Settings):
 def clear_charges():
     with gateway.lock:
         gateway.charges.clear()
+        gateway.refund_keys.clear()
 
 
 @app.post("/sim/next")

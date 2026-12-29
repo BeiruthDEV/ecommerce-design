@@ -1,11 +1,11 @@
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.orders.models import Order, OrderStatus, PaymentStatus
-from app.orders.service import get_order, lock_order, transition
-from app.outbox.models import TaskKind
-from app.outbox.service import enqueue
+from app.orders.service import get_order, lock_order, request_refund, transition
 from app.payments import gateway
 from app.payments.gateway import GatewayError
+from app.payments.models import Refund
 
 
 def apply_payment(db: Session, order: Order, status: str, details: str | None = None) -> None:
@@ -25,8 +25,7 @@ def apply_payment(db: Session, order: Order, status: str, details: str | None = 
             transition(db, order, OrderStatus.PAID)
         else:
             # O pedido já foi cancelado e o estoque pode ter sido vendido a outro.
-            order.payment_status = PaymentStatus.REFUND_PENDING
-            enqueue(db, TaskKind.REFUND, order.id)
+            request_refund(db, order, order.total)
     elif current == PaymentStatus.PENDING and status in (
         PaymentStatus.REFUSED,
         PaymentStatus.CANCELLED,
@@ -83,10 +82,25 @@ def close_charge(db: Session, order_id: int) -> None:
 
 
 def refund_charge(db: Session, order_id: int) -> None:
+    """Envia todos os estornos do pedido ainda não confirmados."""
     key = get_order(db, order_id).payment_key
+    refunds = db.execute(
+        select(Refund.id, Refund.key, Refund.amount)
+        .where(Refund.order_id == order_id, Refund.done_at.is_(None))
+        .order_by(Refund.id)
+    ).all()
     db.commit()
-    charge = gateway.refund_charge(key)
-    apply_payment(db, lock_order(db, order_id), charge.status)
+    if not refunds:
+        return
+    for refund in refunds:
+        charge = gateway.refund_charge(key, refund.key, refund.amount)
+    order = lock_order(db, order_id)
+    db.execute(
+        update(Refund)
+        .where(Refund.id.in_([refund.id for refund in refunds]))
+        .values(done_at=func.now())
+    )
+    apply_payment(db, order, charge.status)
 
 
 def _awaiting_payment(order: Order) -> bool:

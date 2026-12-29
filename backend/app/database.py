@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from typing import Annotated
 
-from pydantic import Field
+from pydantic import Field, StringConstraints
 from sqlalchemy import DateTime, create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
@@ -21,7 +21,19 @@ engine = create_engine(
 SessionLocal = sessionmaker(bind=engine, autoflush=False)
 
 # Limites do INTEGER do PostgreSQL: fora deles a consulta falha com erro 500.
-RecordId = Annotated[int, Field(ge=1, le=2**31 - 1)]
+MAX_INTEGER = 2**31 - 1
+RecordId = Annotated[int, Field(ge=1, le=MAX_INTEGER)]
+
+
+def text_field(min_length: int, max_length: int) -> StringConstraints:
+    # Remove os espaços das pontas antes de medir: "   " não vale como nome.
+    # O PostgreSQL não guarda NUL em texto, por isso o pattern o recusa.
+    return StringConstraints(
+        strip_whitespace=True,
+        min_length=min_length,
+        max_length=max_length,
+        pattern=r"^[^\x00]*$",
+    )
 
 
 # Instante com fuso: expirar reserva compara horários e não pode depender do servidor.

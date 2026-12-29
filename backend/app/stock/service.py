@@ -11,6 +11,8 @@ def record_movement(
     quantity: int,
     kind: MovementKind,
     order_id: int | None = None,
+    receipt_id: int | None = None,
+    note: str | None = None,
 ) -> Row | None:
     """Altera o saldo e grava a movimentação na mesma transação.
 
@@ -28,7 +30,12 @@ def record_movement(
     if product:
         db.add(
             StockMovement(
-                product_id=product_id, order_id=order_id, kind=kind, quantity=quantity
+                product_id=product_id,
+                order_id=order_id,
+                receipt_id=receipt_id,
+                kind=kind,
+                quantity=quantity,
+                note=note,
             )
         )
     return product

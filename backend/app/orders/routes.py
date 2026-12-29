@@ -6,8 +6,15 @@ from sqlalchemy.orm import Session
 from app.auth import require_admin
 from app.database import RecordId, get_db
 from app.orders import checkout as checkout_service
-from app.orders import service
-from app.orders.schemas import CheckoutRequest, OrderResponse, OrderStatusUpdate
+from app.orders import returns, service
+from app.orders.schemas import (
+    CheckoutRequest,
+    OrderResponse,
+    OrderStatusUpdate,
+    RestockRequest,
+    ReturnRequest,
+    ReturnResponse,
+)
 
 router = APIRouter()
 ADMIN = {"tags": ["orders"], "dependencies": [Depends(require_admin)]}
@@ -50,3 +57,23 @@ def update_order_status(
     db: Session = Depends(get_db),
 ):
     return service.update_status(db, order_id, payload.status)
+
+
+@router.post("/orders/{order_id}/restock", response_model=OrderResponse, **ADMIN)
+def restock(order_id: RecordId, payload: RestockRequest, db: Session = Depends(get_db)):
+    return returns.restock(db, order_id, payload.damaged)
+
+
+@router.post(
+    "/orders/{order_id}/returns", response_model=ReturnResponse, status_code=201, **ADMIN
+)
+def return_items(
+    order_id: RecordId,
+    payload: ReturnRequest,
+    response: Response,
+    db: Session = Depends(get_db),
+):
+    order_return, created = returns.return_items(db, order_id, payload)
+    if not created:
+        response.status_code = 200
+    return order_return

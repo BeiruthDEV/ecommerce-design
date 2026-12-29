@@ -1,23 +1,12 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import Annotated
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, model_validator
 
-from app.database import RecordId
+from app.database import MAX_INTEGER, RecordId, text_field
 from app.money import Money
 from app.orders.models import OrderStatus
-
-
-def _text(min_length: int, max_length: int):
-    # Remove os espaços das pontas antes de medir: "   " não vale como nome.
-    # O PostgreSQL não guarda NUL em texto, por isso o pattern o recusa.
-    return StringConstraints(
-        strip_whitespace=True,
-        min_length=min_length,
-        max_length=max_length,
-        pattern=r"^[^\x00]*$",
-    )
 
 
 class CheckoutItem(BaseModel):
@@ -26,10 +15,10 @@ class CheckoutItem(BaseModel):
 
 
 class CheckoutRequest(BaseModel):
-    customer_name: Annotated[str, _text(2, 120)]
+    customer_name: Annotated[str, text_field(2, 120)]
     customer_email: Annotated[EmailStr, Field(max_length=180)]
-    address: Annotated[str, _text(5, 255)]
-    payment_method: Annotated[str, _text(1, 40)]
+    address: Annotated[str, text_field(5, 255)]
+    payment_method: Annotated[str, text_field(1, 40)]
     items: list[CheckoutItem]
     # Total que o cliente viu. Se o preço mudou desde então, a compra é recusada com
     # 409 em vez de cobrar outro valor.
@@ -44,6 +33,14 @@ class OrderItemResponse(BaseModel):
     product_name: str
     quantity: int
     unit_price: Money
+
+
+class RefundResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    amount: Money
+    created_at: datetime
+    done_at: datetime | None
 
 
 class OrderResponse(BaseModel):
@@ -63,8 +60,60 @@ class OrderResponse(BaseModel):
     total: Money
     created_at: datetime
     reserved_until: datetime
+    delivered_at: datetime | None
+    restock_pending: bool
     items: list[OrderItemResponse]
+    refunds: list[RefundResponse]
 
 
 class OrderStatusUpdate(BaseModel):
     status: OrderStatus
+
+
+class StockItem(BaseModel):
+    product_id: RecordId
+    quantity: int = Field(gt=0, le=MAX_INTEGER)
+
+
+class RestockRequest(BaseModel):
+    damaged: list[StockItem] = Field(default=[], description="O que voltou sem condicao de venda")
+
+
+class ReturnedItem(BaseModel):
+    product_id: RecordId
+    quantity: int = Field(gt=0, le=MAX_INTEGER)
+    damaged: int = Field(default=0, ge=0, description="Destas, quantas nao podem ser revendidas")
+
+    @model_validator(mode="after")
+    def damaged_within_quantity(self) -> Self:
+        if self.damaged > self.quantity:
+            raise ValueError("damaged nao pode passar de quantity")
+        return self
+
+
+class ReturnRequest(BaseModel):
+    protocol: Annotated[str, text_field(1, 60)] = Field(
+        description="Identifica a devolucao. Repetir nao devolve o dinheiro de novo."
+    )
+    reason: Literal["arrependimento", "defeito"]
+    items: Annotated[list[ReturnedItem], Field(min_length=1)]
+
+
+class ReturnedItemResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    product_id: int
+    quantity: int
+    damaged: int
+
+
+class ReturnResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    order_id: int
+    protocol: str
+    reason: str
+    refund_amount: Money
+    created_at: datetime
+    items: list[ReturnedItemResponse]

@@ -34,7 +34,8 @@ def count_stock(db: Session, product_id: int, counted: int, reason: str) -> Coun
         # Uma venda simultânea levou as unidades que cobririam a falta: recomeça.
         db.rollback()
     raise HTTPException(
-        status_code=409, detail="Falta maior que o que pode ser cancelado agora. Conte de novo."
+        status_code=409,
+        detail="A falta atinge pedidos em separacao. Resolva-os e conte de novo.",
     )
 
 
@@ -80,13 +81,12 @@ def _cancel_unfulfillable(db: Session, product_id: int, missing: int) -> list[in
     # fica de fora: o produto já foi achado. SKIP LOCKED: não espera por outro pedido.
     candidates = db.scalars(
         select(Order)
-        .join(OrderItem)
         .where(
-            OrderItem.product_id == product_id,
+            Order.items.any(OrderItem.product_id == product_id),
             Order.status.in_((OrderStatus.PENDING, OrderStatus.PAID)),
         )
         .order_by(Order.status == OrderStatus.PAID, Order.id.desc())
-        .with_for_update(of=Order, skip_locked=True)
+        .with_for_update(skip_locked=True)
     )
     chosen = []
     for order in candidates:

@@ -27,7 +27,13 @@ def today() -> date:
     return datetime.now(WAREHOUSE_TIMEZONE).date()
 
 
+def _require_future(dates: list[date]) -> None:
+    if any(day < today() for day in dates):
+        raise HTTPException(status_code=422, detail="Previsao de entrega no passado")
+
+
 def create_purchase_order(db: Session, payload: PurchaseOrderRequest) -> PurchaseOrder:
+    _require_future([line.expected_on for line in payload.lines])
     if not db.get(Supplier, payload.supplier_id):
         raise HTTPException(status_code=404, detail="Fornecedor nao encontrado")
     product_ids = {line.product_id for line in payload.lines}
@@ -131,6 +137,7 @@ def _allocate(order: PurchaseOrder, product_id: int, quantity: int) -> None:
 
 def reschedule(db: Session, purchase_order_id: int, payload: ScheduleRequest) -> PurchaseOrder:
     """Atraso, entrega dividida ou desistência: troca a previsão do que falta."""
+    _require_future([delivery.expected_on for delivery in payload.deliveries])
     order = lock_purchase_order(db, purchase_order_id)
     _require_open(order)
     open_lines = [
