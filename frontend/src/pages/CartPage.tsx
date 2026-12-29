@@ -1,154 +1,239 @@
-import type { FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
 import { CartItem as CartItemRow } from "../components/CartItem";
-import { EmptyState } from "../components/EmptyState";
+import { Field } from "../components/Field";
 import { OrderSummary } from "../components/OrderSummary";
 import { PaymentMethodCard } from "../components/PaymentMethodCard";
-import type { CartItem, PaymentMethod } from "../types";
-
-type CheckoutForm = {
-  customer_name: string;
-  customer_email: string;
-  address: string;
-  payment_method: PaymentMethod;
-};
+import { Pile } from "../components/Pile";
+import { ShippingScale } from "../components/ShippingScale";
+import { currency, plural } from "../lib/format";
+import { kindOf, STACK_ORDER, type Kind } from "../lib/media";
+import type { CartPrice } from "../lib/pricing";
+import type { CartItem, CheckoutForm, PaymentMethod } from "../types";
 
 type CartPageProps = {
   cart: CartItem[];
-  subtotal: number;
-  shipping: number;
-  discount: number;
-  total: number;
+  price: CartPrice;
   form: CheckoutForm;
+  busy: boolean;
   onFormChange: (form: CheckoutForm) => void;
   onQuantityChange: (productId: number, delta: number) => void;
   onRemove: (productId: number) => void;
-  onCheckout: (event: FormEvent) => void;
-  onGoToProducts: () => void;
+  onCheckout: () => void;
 };
+
+type TextField = "customer_name" | "customer_email" | "address";
+type Errors = Partial<Record<TextField, string>>;
+
+const FIELDS: TextField[] = ["customer_name", "customer_email", "address"];
+const METHODS: PaymentMethod[] = ["pix", "cartao", "boleto"];
+const DEMO = {
+  customer_name: "Maria Souza",
+  customer_email: "maria@email.com",
+  address: "Rua das Flores, 123",
+};
+
+/** Mesmos limites de backend/app/schemas/order_schema.py, com mensagens que dizem o que fazer. */
+function validate(form: CheckoutForm): Errors {
+  const errors: Errors = {};
+  const name = form.customer_name.trim();
+  const email = form.customer_email.trim();
+  const address = form.address.trim();
+  if (!name) errors.customer_name = "Escreva o nome de quem recebe.";
+  else if (name.length < 2) errors.customer_name = "O nome precisa de pelo menos 2 letras.";
+  else if (name.length > 120) errors.customer_name = "Use até 120 letras no nome.";
+  if (!email) errors.customer_email = "Escreva um e-mail.";
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+    errors.customer_email = "Confira o e-mail. Exemplo: nome@dominio.com";
+  }
+  if (!address) errors.address = "Escreva o endereço de entrega.";
+  else if (address.length < 5) errors.address = "O endereço precisa de pelo menos 5 letras.";
+  else if (address.length > 255) errors.address = "Use até 255 letras no endereço.";
+  return errors;
+}
 
 export function CartPage({
   cart,
-  subtotal,
-  shipping,
-  discount,
-  total,
+  price,
   form,
+  busy,
   onFormChange,
   onQuantityChange,
   onRemove,
   onCheckout,
-  onGoToProducts,
 }: CartPageProps) {
+  const [errors, setErrors] = useState<Errors>({});
+  const inputs = useRef<Partial<Record<TextField, HTMLInputElement | null>>>({});
+  const submit = useRef<HTMLButtonElement>(null);
+  const [submitVisible, setSubmitVisible] = useState(true);
+  const units = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const kinds = useMemo(
+    () => cart.map((item) => kindOf(item.product.name)).filter((kind): kind is Kind => kind !== null),
+    [cart],
+  );
+  const empty = cart.length === 0;
+
+  // A barra fixa do celular some quando o botão do resumo já está na tela.
+  useEffect(() => {
+    if (!submit.current) return;
+    const observer = new IntersectionObserver(([entry]) => setSubmitVisible(entry.isIntersecting));
+    observer.observe(submit.current);
+    return () => observer.disconnect();
+  }, [empty]);
+
+  function change(field: TextField, value: string) {
+    const next = { ...form, [field]: value };
+    onFormChange(next);
+    // Só corrige em tempo real o que já foi apontado como erro.
+    if (errors[field]) setErrors((current) => ({ ...current, [field]: validate(next)[field] }));
+  }
+
+  function leave(field: TextField) {
+    if (form[field].trim()) setErrors((current) => ({ ...current, [field]: validate(form)[field] }));
+  }
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    const found = validate(form);
+    setErrors(found);
+    const first = FIELDS.find((field) => found[field]);
+    if (first) {
+      const input = inputs.current[first];
+      input?.focus({ preventScroll: true });
+      input?.scrollIntoView({ block: "center" });
+      return;
+    }
+    onCheckout();
+  }
+
+  const fieldProps = (field: TextField) => ({
+    id: field,
+    ref: (node: HTMLInputElement | null) => {
+      inputs.current[field] = node;
+    },
+    value: form[field],
+    error: errors[field],
+    onChange: (value: string) => change(field, value),
+    onBlur: () => leave(field),
+    required: true,
+  });
+
+  if (empty) {
+    return (
+      <section className="on-green relative flex min-h-[100svh] flex-col justify-end overflow-hidden pb-14 pt-28 md:pb-20">
+        <div className="pointer-events-none absolute left-1/2 top-[88px] w-[min(150vw,68rem)] -translate-x-1/2 opacity-[0.16] grayscale md:left-auto md:right-[-8vw] md:top-[10svh] md:w-[62vw] md:translate-x-0">
+          <Pile kinds={STACK_ORDER} />
+        </div>
+        <div className="frame relative">
+          <h1 className="title h-section max-w-[12ch]">Nada na pilha ainda</h1>
+          <p className="quiet mt-5 max-w-[38ch] text-lg">
+            As peças que você escolher aparecem aqui, montadas uma sobre a outra.
+          </p>
+          <a href="#produtos" className="btn btn-buy mt-8">
+            Escolher peças
+          </a>
+        </div>
+      </section>
+    );
+  }
+
   return (
-    <form className="section-shell grid gap-8 py-8 lg:grid-cols-[1.05fr_0.95fr]" onSubmit={onCheckout}>
-      <section>
-        <div className="mb-5">
-          <p className="text-xs font-bold uppercase text-moss">Carrinho</p>
-          <h2 className="mt-2 text-2xl font-semibold text-ink md:text-3xl">Itens selecionados</h2>
+    <form onSubmit={handleSubmit} noValidate className="cart-grid" aria-busy={busy}>
+      <div className="on-light cart-sheet">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 pb-8">
+          <h1 className="title h-section">Seu setup</h1>
+          <p className="quiet num text-lg">{plural(units, "unidade", "unidades")}</p>
         </div>
 
-        {cart.length === 0 ? (
-          <EmptyState
-            title="Carrinho vazio"
-            description="Escolha seus produtos favoritos e volte aqui para finalizar a compra."
-            action={
-              <button
-                type="button"
-                className="focus-ring rounded-2xl bg-moss px-5 py-3 text-sm font-bold text-white shadow-button hover:bg-mossDark"
-                onClick={onGoToProducts}
-              >
-                Ver produtos
-              </button>
-            }
-          />
-        ) : (
-          <div className="space-y-4">
-            {cart.map((item) => (
-              <CartItemRow
-                key={item.product.id}
-                item={item}
-                onQuantityChange={onQuantityChange}
-                onRemove={onRemove}
-              />
-            ))}
-          </div>
-        )}
-      </section>
-
-      <aside className="space-y-5 lg:sticky lg:top-32 lg:self-start">
-        <section className="rounded-3xl border border-line/80 bg-white p-5 shadow-card">
-          <div>
-            <p className="text-xs font-bold uppercase text-moss">Checkout</p>
-            <h2 className="mt-2 text-2xl font-semibold text-ink">Dados do cliente</h2>
-          </div>
-
-          <div className="mt-5 grid gap-4">
-            <Input
-              label="Nome"
-              value={form.customer_name}
-              onChange={(value) => onFormChange({ ...form, customer_name: value })}
+        <h2 className="sr-only">Itens</h2>
+        <ul className="border-b border-[color:var(--rule)]">
+          {cart.map((item) => (
+            <CartItemRow
+              key={item.product.id}
+              item={item}
+              onQuantityChange={onQuantityChange}
+              onRemove={onRemove}
             />
-            <Input
+          ))}
+        </ul>
+        <a href="#produtos" className="link mt-4 inline-flex min-h-[44px] items-center font-medium">
+          Adicionar mais peças
+        </a>
+
+        <section className="mt-14 md:mt-20" aria-labelledby="entrega-title">
+          <div className="mb-7 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+            <h2 id="entrega-title" className="title text-[clamp(1.75rem,2.8vw,2.5rem)]">
+              Entrega
+            </h2>
+            <button
+              type="button"
+              className="link min-h-[44px] text-note font-medium"
+              onClick={() => {
+                onFormChange({ ...form, ...DEMO });
+                setErrors({});
+              }}
+            >
+              Preencher com dados de demonstração
+            </button>
+          </div>
+          <div className="grid gap-6 sm:grid-cols-2">
+            <Field {...fieldProps("customer_name")} label="Nome" autoComplete="name" />
+            <Field
+              {...fieldProps("customer_email")}
               label="E-mail"
               type="email"
-              value={form.customer_email}
-              onChange={(value) => onFormChange({ ...form, customer_email: value })}
+              inputMode="email"
+              autoComplete="email"
             />
-            <Input
-              label="Endereco"
-              value={form.address}
-              onChange={(value) => onFormChange({ ...form, address: value })}
-            />
-          </div>
-
-          <div className="mt-6">
-            <p className="text-sm font-bold text-ink">Forma de pagamento</p>
-            <div className="mt-3 grid gap-3">
-              {(["cartao", "pix", "boleto"] as PaymentMethod[]).map((method) => (
-                <PaymentMethodCard
-                  key={method}
-                  method={method}
-                  selected={form.payment_method === method}
-                  onSelect={(payment_method) => onFormChange({ ...form, payment_method })}
-                />
-              ))}
+            <div className="sm:col-span-2">
+              <Field {...fieldProps("address")} label="Endereço" autoComplete="street-address" />
             </div>
           </div>
         </section>
 
-        <OrderSummary
-          subtotal={subtotal}
-          shipping={shipping}
-          discount={discount}
-          total={total}
-          disabled={cart.length === 0}
-        />
-      </aside>
-    </form>
-  );
-}
+        <fieldset className="mt-14 md:mt-20">
+          <legend className="title mb-6 text-[clamp(1.75rem,2.8vw,2.5rem)]">Pagamento</legend>
+          {METHODS.map((method) => (
+            <PaymentMethodCard
+              key={method}
+              method={method}
+              total={price.total}
+              selected={form.payment_method === method}
+              onSelect={(payment_method) => onFormChange({ ...form, payment_method })}
+            />
+          ))}
+        </fieldset>
+      </div>
 
-function Input({
-  label,
-  value,
-  onChange,
-  type = "text",
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  type?: string;
-}) {
-  return (
-    <label className="block text-sm font-bold text-ink">
-      {label}
-      <input
-        className="focus-ring mt-2 h-12 w-full rounded-2xl border border-line bg-paper/40 px-4 text-sm font-medium text-ink placeholder:text-muted/70 transition-colors hover:border-moss/40"
-        type={type}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    </label>
+      <aside className="on-green cart-side" aria-label="Resumo do pedido">
+        <div className="cart-side-inner">
+          <div className="cart-pile">
+            <Pile kinds={kinds} live />
+          </div>
+          <div>
+            <div className="mb-7 border-b border-[color:var(--rule)] pb-6">
+              <ShippingScale subtotal={price.subtotal} compact />
+            </div>
+            <OrderSummary price={price} />
+            <button ref={submit} type="submit" className="btn btn-buy mt-6 w-full" disabled={busy}>
+              {busy ? "Enviando..." : "Finalizar pedido"}
+            </button>
+            <p className="quiet mt-3 text-center text-note leading-snug">
+              Pagamento simulado. Nada será cobrado.
+            </p>
+          </div>
+        </div>
+      </aside>
+
+      <div className="cart-bar on-green" data-open={!submitVisible}>
+        <p className="num leading-tight">
+          <span className="quiet block text-fine">Total</span>
+          <span className="text-xl font-semibold tracking-[-0.02em]">{currency.format(price.total)}</span>
+        </p>
+        <button type="submit" className="btn btn-buy" disabled={busy}>
+          {busy ? "Enviando..." : "Finalizar pedido"}
+        </button>
+      </div>
+    </form>
   );
 }

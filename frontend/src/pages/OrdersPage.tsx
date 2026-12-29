@@ -1,83 +1,155 @@
-import { Network } from "lucide-react";
+import { useState } from "react";
 
 import { EmptyState } from "../components/EmptyState";
 import { NotificationCard } from "../components/NotificationCard";
 import { OrderCard } from "../components/OrderCard";
+import { OrderResult } from "../components/OrderResult";
+import { plural } from "../lib/format";
 import type { Notification, Order } from "../types";
 
 type OrdersPageProps = {
   orders: Order[];
   notifications: Notification[];
+  latest: Order | null;
+  loading: boolean;
+  error: string | null;
+  busy: boolean;
+  onRetry: () => void;
   onStatusChange: (orderId: number, status: string) => void;
-  onGoToProducts: () => void;
+  onRebuild: (order: Order) => void;
 };
+
+const SHOWN = 6;
 
 export function OrdersPage({
   orders,
   notifications,
+  latest,
+  loading,
+  error,
+  busy,
+  onRetry,
   onStatusChange,
-  onGoToProducts,
+  onRebuild,
 }: OrdersPageProps) {
+  const [allNotifications, setAllNotifications] = useState(false);
+  const [allOrders, setAllOrders] = useState(false);
+  const visible = allNotifications ? notifications : notifications.slice(0, SHOWN);
+
   return (
-    <section className="section-shell grid gap-8 py-8 lg:grid-cols-[1fr_380px]">
-      <div>
-        <div className="mb-5 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
-          <div>
-            <p className="text-xs font-bold uppercase text-moss">Admin</p>
-            <h2 className="mt-2 text-2xl font-semibold text-ink md:text-3xl">Pedidos</h2>
-          </div>
-          <p className="max-w-md text-sm leading-6 text-muted">
-            Altere o status para ver o Observer criar notificacoes no painel e no console do backend.
-          </p>
-        </div>
-
-        {orders.length === 0 ? (
-          <EmptyState
-            title="Nenhum pedido criado"
-            description="Finalize uma compra para ver os pedidos e as mudancas de status em acao."
-            action={
-              <button
-                className="focus-ring rounded-2xl bg-moss px-5 py-3 text-sm font-bold text-white shadow-button hover:bg-mossDark"
-                onClick={onGoToProducts}
-              >
-                Comprar agora
-              </button>
-            }
-          />
-        ) : (
-          <div className="space-y-4">
-            {orders.map((order) => (
-              <OrderCard key={order.id} order={order} onStatusChange={onStatusChange} />
-            ))}
-          </div>
-        )}
-      </div>
-
-      <aside className="rounded-3xl border border-line/80 bg-white/85 p-5 shadow-card backdrop-blur lg:sticky lg:top-32 lg:self-start">
-        <div className="flex items-start gap-3">
-          <span className="grid h-11 w-11 place-items-center rounded-2xl bg-moss text-white">
-            <Network size={20} />
-          </span>
-          <div>
-            <p className="text-xs font-bold uppercase text-moss">Observer</p>
-            <h2 className="mt-1 text-xl font-semibold text-ink">
-              Notificacoes geradas pelo Observer
-            </h2>
-          </div>
-        </div>
-
-        <div className="mt-5 space-y-3">
-          {notifications.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-line bg-paper/60 p-4 text-sm leading-6 text-muted">
-              As notificacoes simuladas aparecem aqui quando um pedido muda de status.
-            </p>
+    <>
+      <section className="on-green pb-14 pt-32 md:pb-20 md:pt-44">
+        <div className="frame">
+          {latest ? (
+            <OrderResult order={latest} onRebuild={onRebuild} />
           ) : (
-            notifications.map((notification) => (
-              <NotificationCard key={notification.id} notification={notification} />
-            ))
+            <>
+              <h1 className="title h-section">Pedidos</h1>
+              <p className="quiet mt-5 max-w-[52ch] text-lg">
+                Mude o status de um pedido e o Observer do backend registra dois avisos: um e-mail
+                simulado e uma entrada no painel.
+              </p>
+            </>
           )}
         </div>
-      </aside>
-    </section>
+      </section>
+
+      <section className="on-light pb-24 pt-14 md:pb-32 md:pt-20">
+        <div className="frame grid gap-x-8 gap-y-16 lg:grid-cols-12">
+          <div className="lg:col-span-8">
+            <div className="flex items-baseline justify-between gap-6 pb-6">
+              <h2 className="title text-[clamp(1.75rem,2.8vw,2.5rem)]">Histórico</h2>
+              {orders.length > 0 && (
+                <p className="quiet num">{plural(orders.length, "pedido", "pedidos")}</p>
+              )}
+            </div>
+            {loading && orders.length === 0 ? (
+              <div role="status">
+                <span className="sr-only">Carregando pedidos</span>
+                {[0, 1].map((index) => (
+                  <div key={index} className="grid gap-8 py-8 md:grid-cols-[176px_1fr]" aria-hidden="true">
+                    <div className="skeleton h-32" />
+                    <div>
+                      <div className="skeleton h-8 w-1/3" />
+                      <div className="skeleton mt-6 h-4 w-full" />
+                      <div className="skeleton mt-3 h-4 w-2/3" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : error && orders.length === 0 ? (
+              <div role="alert">
+                <EmptyState
+                  title="Os pedidos não carregaram"
+                  description={error}
+                  action={
+                    <button type="button" className="btn btn-buy" onClick={onRetry}>
+                      Tentar de novo
+                    </button>
+                  }
+                />
+              </div>
+            ) : orders.length === 0 ? (
+              <EmptyState
+                title="Nenhum pedido ainda"
+                description="Finalize uma compra para acompanhar o pedido e as mudanças de status aqui."
+                action={
+                  <a href="#produtos" className="btn btn-buy">
+                    Escolher peças
+                  </a>
+                }
+              />
+            ) : (
+              <>
+                {(allOrders ? orders : orders.slice(0, SHOWN)).map((order) => (
+                  <OrderCard key={order.id} order={order} busy={busy} onStatusChange={onStatusChange} />
+                ))}
+                {orders.length > SHOWN && (
+                  <button
+                    type="button"
+                    className="btn btn-line"
+                    aria-expanded={allOrders}
+                    onClick={() => setAllOrders((value) => !value)}
+                  >
+                    {allOrders ? "Mostrar só os recentes" : `Ver todos os ${orders.length} pedidos`}
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+
+          <aside className="lg:col-span-4 lg:pl-8" aria-labelledby="avisos-title">
+            <div className="lg:sticky lg:top-24">
+              <h2 id="avisos-title" className="title pb-6 text-[clamp(1.75rem,2.8vw,2.5rem)]">
+                Avisos do Observer
+              </h2>
+              {notifications.length === 0 ? (
+                <p className="quiet border-t border-[color:var(--rule)] pt-4">
+                  Os avisos simulados aparecem quando um pedido muda de status.
+                </p>
+              ) : (
+                <>
+                  <ul>
+                    {visible.map((notification) => (
+                      <NotificationCard key={notification.id} notification={notification} />
+                    ))}
+                  </ul>
+                  {notifications.length > SHOWN && (
+                    <button
+                      type="button"
+                      className="btn btn-line mt-4"
+                      aria-expanded={allNotifications}
+                      onClick={() => setAllNotifications((value) => !value)}
+                    >
+                      {allNotifications ? "Mostrar menos" : `Ver todos os ${notifications.length} avisos`}
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          </aside>
+        </div>
+      </section>
+    </>
   );
 }
