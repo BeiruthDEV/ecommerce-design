@@ -4,7 +4,7 @@
 
 **Aplicação full stack demonstrando 5 padrões de projeto GoF aplicados num domínio real de e-commerce.**
 
-[![React](https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react)](https://react.dev/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.110-009688?style=for-the-badge&logo=fastapi)](https://fastapi.tiangolo.com/)
 [![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python)](https://python.org/)
@@ -38,9 +38,11 @@ Cada padrão foi aplicado onde faz sentido no domínio: o Factory cria processad
 
 ## Stack Técnica
 
-**Frontend:** React 18 · TypeScript · Vite · Tailwind CSS
+**Frontend:** React 19 · TypeScript · Vite · Tailwind CSS
 
 **Backend:** Python 3.11+ · FastAPI · Pydantic · SQLAlchemy · SQLite
+
+**Design:** conceito, paleta, referências e motion em [`docs/redesign.md`](docs/redesign.md); fontes das ilustrações 3D em [`design/render`](design/render)
 
 **API:** REST — documentação interativa via Swagger em `/docs`
 
@@ -53,7 +55,7 @@ Cada padrão foi aplicado onde faz sentido no domínio: o Factory cria processad
 - Checkout com nome, e-mail, endereço e forma de pagamento
 - Pagamento simulado com Cartão de Crédito, Pix e Boleto (via Factory)
 - Criação e persistência de pedidos no SQLite
-- Lista de pedidos com detalhes e mudança de status
+- Lista de pedidos com detalhes e mudança de status; cancelar devolve os itens ao estoque
 - Notificações geradas por Observer ao mudar status do pedido (e-mail, painel, console)
 
 ---
@@ -75,6 +77,8 @@ pip install -r requirements.txt
 python -m app.seed          # carrega produtos iniciais
 uvicorn app.main:app --reload
 ```
+
+Testes do estoque de pedidos: `python -m unittest`, dentro de `backend`.
 
 - API: `http://localhost:8000`
 - Docs: `http://localhost:8000/docs`
