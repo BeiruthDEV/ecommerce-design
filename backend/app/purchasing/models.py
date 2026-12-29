@@ -30,6 +30,21 @@ class Supplier(Base):
     name: Mapped[str] = mapped_column(String(120), nullable=False)
 
 
+class SupplyTerm(Base):
+    """De quem se compra um produto, e em que condições. Um fornecedor por produto."""
+
+    __tablename__ = "supply_terms"
+    __table_args__ = (
+        CheckConstraint("lead_days > 0 AND lot > 0 AND unit_cost > 0", name="ck_supply_terms"),
+    )
+
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id"), primary_key=True)
+    supplier_id: Mapped[int] = mapped_column(ForeignKey("suppliers.id"), nullable=False)
+    lead_days: Mapped[int] = mapped_column(Integer, nullable=False)
+    lot: Mapped[int] = mapped_column(Integer, nullable=False)
+    unit_cost: Mapped[Decimal] = mapped_column(MoneyColumn, nullable=False)
+
+
 class PurchaseOrder(Base):
     __tablename__ = "purchase_orders"
 

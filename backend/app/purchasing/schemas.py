@@ -21,6 +21,15 @@ class SupplierResponse(BaseModel):
     name: str
 
 
+class SupplyTermData(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    supplier_id: RecordId
+    lead_days: int = Field(gt=0, le=180)
+    lot: int = Field(gt=0, le=100_000)
+    unit_cost: Annotated[Money, Field(gt=0, max_digits=12, decimal_places=2)]
+
+
 class LineRequest(BaseModel):
     product_id: RecordId
     quantity: Quantity

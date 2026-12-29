@@ -11,6 +11,7 @@ from app.purchasing.models import (
     PurchaseOrder,
     PurchaseReceipt,
     Supplier,
+    SupplyTerm,
 )
 from app.stock.models import StockMovement
 
@@ -29,4 +30,5 @@ __all__ = [
     "Refund",
     "StockMovement",
     "Supplier",
+    "SupplyTerm",
 ]

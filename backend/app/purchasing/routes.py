@@ -4,8 +4,9 @@ from sqlalchemy.orm import Session
 
 from app.auth import require_admin
 from app.database import RecordId, get_db
+from app.products.models import Product
 from app.purchasing import service
-from app.purchasing.models import PurchaseOrder, Supplier
+from app.purchasing.models import PurchaseOrder, Supplier, SupplyTerm
 from app.purchasing.schemas import (
     PurchaseOrderRequest,
     PurchaseOrderResponse,
@@ -13,6 +14,7 @@ from app.purchasing.schemas import (
     ScheduleRequest,
     SupplierRequest,
     SupplierResponse,
+    SupplyTermData,
 )
 
 router = APIRouter(tags=["purchasing"], dependencies=[Depends(require_admin)])
@@ -29,6 +31,17 @@ def create_supplier(payload: SupplierRequest, db: Session = Depends(get_db)):
     db.add(supplier)
     db.commit()
     return supplier
+
+
+@router.put("/products/{product_id}/supply-terms", response_model=SupplyTermData)
+def set_supply_terms(
+    product_id: RecordId, payload: SupplyTermData, db: Session = Depends(get_db)
+):
+    if not db.get(Product, product_id) or not db.get(Supplier, payload.supplier_id):
+        raise HTTPException(status_code=404, detail="Produto ou fornecedor nao encontrado")
+    term = db.merge(SupplyTerm(product_id=product_id, **payload.model_dump()))
+    db.commit()
+    return term
 
 
 @router.get("/purchase-orders", response_model=list[PurchaseOrderResponse])

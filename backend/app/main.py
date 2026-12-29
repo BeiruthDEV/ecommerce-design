@@ -11,6 +11,7 @@ from app.orders.routes import router as order_router
 from app.payments.routes import router as payment_router
 from app.products.routes import router as product_router
 from app.purchasing.routes import router as purchasing_router
+from app.replenishment.routes import router as replenishment_router
 from app.stock.routes import router as stock_router
 
 logger = logging.getLogger(__name__)
@@ -36,6 +37,7 @@ app.include_router(notification_router)
 app.include_router(payment_router)
 app.include_router(stock_router)
 app.include_router(purchasing_router)
+app.include_router(replenishment_router)
 
 
 @app.exception_handler(OperationalError)

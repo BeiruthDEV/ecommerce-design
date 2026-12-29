@@ -593,6 +593,65 @@
         ]
       }
     },
+    "/products/{product_id}/supply-terms": {
+      "put": {
+        "tags": [
+          "purchasing"
+        ],
+        "summary": "Set Supply Terms",
+        "operationId": "set_supply_terms_products__product_id__supply_terms_put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "product_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Product Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SupplyTermData-Input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplyTermData-Output"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/purchase-orders": {
       "get": {
         "tags": [
@@ -839,6 +898,74 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PurchaseOrderResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/replenishment/suggestions": {
+      "get": {
+        "tags": [
+          "replenishment"
+        ],
+        "summary": "Suggestions",
+        "operationId": "suggestions_replenishment_suggestions_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "budget",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "minimum": 0.0
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "title": "Budget"
+            }
+          },
+          {
+            "name": "policy",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Policy",
+              "default": "ponto_de_reposicao"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SuggestionResponse"
+                  },
+                  "title": "Response Suggestions Replenishment Suggestions Get"
                 }
               }
             }
@@ -1346,6 +1473,14 @@
         ],
         "title": "OrderStatusUpdate"
       },
+      "Policy": {
+        "type": "string",
+        "enum": [
+          "ponto_de_reposicao",
+          "ganho_esperado"
+        ],
+        "title": "Policy"
+      },
       "ProductResponse": {
         "properties": {
           "id": {
@@ -1749,6 +1884,39 @@
         ],
         "title": "StockItem"
       },
+      "SuggestionResponse": {
+        "properties": {
+          "product_id": {
+            "type": "integer",
+            "title": "Product Id"
+          },
+          "supplier_id": {
+            "type": "integer",
+            "title": "Supplier Id"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "unit_cost": {
+            "type": "number",
+            "title": "Unit Cost"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "supplier_id",
+          "quantity",
+          "unit_cost",
+          "position"
+        ],
+        "title": "SuggestionResponse"
+      },
       "SupplierRequest": {
         "properties": {
           "name": {
@@ -1782,6 +1950,82 @@
           "name"
         ],
         "title": "SupplierResponse"
+      },
+      "SupplyTermData-Input": {
+        "properties": {
+          "supplier_id": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Supplier Id"
+          },
+          "lead_days": {
+            "type": "integer",
+            "maximum": 180.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Lead Days"
+          },
+          "lot": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Lot"
+          },
+          "unit_cost": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Unit Cost"
+          }
+        },
+        "type": "object",
+        "required": [
+          "supplier_id",
+          "lead_days",
+          "lot",
+          "unit_cost"
+        ],
+        "title": "SupplyTermData"
+      },
+      "SupplyTermData-Output": {
+        "properties": {
+          "supplier_id": {
+            "type": "integer",
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Supplier Id"
+          },
+          "lead_days": {
+            "type": "integer",
+            "maximum": 180.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Lead Days"
+          },
+          "lot": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Lot"
+          },
+          "unit_cost": {
+            "type": "number",
+            "title": "Unit Cost"
+          }
+        },
+        "type": "object",
+        "required": [
+          "supplier_id",
+          "lead_days",
+          "lot",
+          "unit_cost"
+        ],
+        "title": "SupplyTermData"
       },
       "ValidationError": {
         "properties": {
