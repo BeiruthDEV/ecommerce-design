@@ -184,6 +184,10 @@ As regras estão em [`regras.md`](regras.md). Aqui ficam só as escolhas de proj
 
 O gateway simulado passou a aceitar estorno parcial com chave. **Um gateway real precisa das duas coisas**; confira antes da troca.
 
+### Defeito que os testes não viram
+
+A primeira versão desta fase passou em 138 testes e no CI com o **worker parado**: ele não carregava as tabelas novas e falhava em toda tarefa. Os testes importam o sistema inteiro num processo só, o que escondia o problema. O simulador da Fase 4, com processos separados, acusou 51 pendências. Agora `tests/test_processos.py` carrega cada processo isoladamente.
+
 ### Limitações
 
 - Falta cancela o pedido inteiro, mesmo que só um item tenha sumido. Atender em parte exigiria combinar com o cliente.

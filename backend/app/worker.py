@@ -9,6 +9,7 @@ import threading
 
 from sqlalchemy import func, select
 
+from app import models  # noqa: F401  (sem isto, faltam tabelas neste processo)
 from app.config import WORKER_THREADS
 from app.database import SessionLocal
 from app.notifications.service import deliver_status_change
