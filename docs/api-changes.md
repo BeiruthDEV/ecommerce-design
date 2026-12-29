@@ -2,6 +2,15 @@
 
 Registro de toda mudança que afeta um cliente. O contrato completo está em [`openapi.json`](openapi.json), conferido por teste a cada push.
 
+## Fase 4
+
+| Onde | Antes | Agora |
+|------|-------|-------|
+| Qualquer rota, com o banco indisponível | 500 | 503, com cabeçalho `Retry-After: 1` |
+| Qualquer rota, com a API sobrecarregada | Sem resposta | 503, com cabeçalho `Retry-After: 1`, depois de até 5 s |
+
+Um 503 no `POST /checkout` **não diz se a compra foi gravada**. Repita com a mesma `Idempotency-Key`; sem ela, a repetição pode criar outro pedido.
+
 ## Fase 3
 
 | Onde | Antes | Agora |

@@ -120,3 +120,50 @@ O simulador (`backend/gateway_sim`) assume três coisas. Um gateway real precisa
 ### Os testes detectam a remoção de cada proteção?
 
 13 de 13 casos detectados, entre eles: chave nova a cada tentativa, cobrança fora da outbox, consulta após timeout, assinatura do webhook, retrocesso de estado, estorno de aprovação tardia e trava na expiração.
+
+## Fase 4: caos e carga
+
+`python -m chaos.run --semente 42` sobe um ambiente próprio, solta os compradores, mata API, worker e banco com `SIGKILL` no meio das compras e, quando tudo assenta, compara o banco com o gateway pedido a pedido. Sai com código 1 se algo não bater.
+
+| Decisão | Alternativa descartada |
+|---------|------------------------|
+| `SIGKILL` nos contêineres | `docker stop`: dá tempo de terminar a requisição e esconde justamente o caso difícil |
+| Gateway falhando também enquanto o sistema se recupera | Religar tudo saudável: a recuperação seria testada sem falhas |
+| Verificação lê banco e gateway diretamente | Perguntar à API: ela poderia repetir o próprio erro |
+| Script próprio | Locust ou k6: medem vazão, mas não sabem conferir se cada pagamento terminou em pedido ou estorno |
+
+### O que a semente reproduz
+
+As decisões: quem compra o quê, como paga, quem desiste e quando cada serviço cai. **Não reproduz a ordem exata em que as requisições se cruzam**, que depende do sistema operacional. Uma violação pode não se repetir na primeira tentativa com a mesma semente.
+
+### Defeitos encontrados
+
+**Banco fora do ar virava 500.** Agora é 503 com `Retry-After`, e o pool testa a conexão antes de usá-la (`tests/test_banco_indisponivel.py`).
+
+**A API travava sob carga, com o banco ocioso.** Só apareceu com 5.000 compradores; com 1.000 tudo passava. Uma rota de leitura termina com a conexão ainda aberta e espera uma thread para montar a resposta. Se as 40 threads estão esperando conexão, ninguém avança. Bastavam 200 leituras simultâneas do catálogo para travar por mais de 110 s; com a correção, levam 1 s (`tests/test_sobrecarga.py`).
+
+| Decisão | Alternativa descartada |
+|---------|------------------------|
+| Limitar as requisições em andamento a 40, o tamanho do pool; quem espera mais de 5 s recebe 503 | Só aumentar o pool: testado, continua travando, porque nada limita quantas requisições seguram conexão |
+
+O custo: uma compra ocupa a vaga também enquanto espera o gateway. Com o gateway lento, a API atende menos e recusa o excesso, em vez de travar.
+
+### Resultados
+
+| Cenário | Antes da correção | Depois |
+|---------|-------------------|--------|
+| 1.000 compradores, 100 unidades, 6 quedas | Invariantes mantidos | Invariantes mantidos |
+| 5.000 compradores, 500 unidades, 8 quedas | API travada; interrompido sem terminar | Invariantes mantidos, p50 1,2 s e p99 3,8 s |
+
+Relatórios em [`docs/caos`](caos). Carga, API e banco dividem as mesmas 4 CPUs: a latência serve para comparar execuções, não para prever produção.
+
+### O simulador sabe reprovar?
+
+Rodado com o código sabotado de propósito, sempre com a semente 42:
+
+| Sabotagem | Resultado |
+|-----------|-----------|
+| Baixa de estoque por leitura e escrita separadas | Acusou: vendas acima do estoque e saldo diferente do livro, nos 5 produtos |
+| Timeout do gateway tratado como falha, cobrando de novo com outra chave | Acusou: 16 cobranças sem pedido |
+
+O próprio simulador tinha um defeito: com milhares de requisições na fila do cliente HTTP, ele gastava a CPU e a carga não chegava à API. Hoje limita a 300 simultâneas.

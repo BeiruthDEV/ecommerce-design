@@ -17,7 +17,7 @@ import httpx
 import psycopg
 
 from chaos.ambiente import API, BANCO, GATEWAY, Ambiente
-from chaos.compradores import Comprador, Resultado
+from chaos.compradores import REQUISICOES_SIMULTANEAS, Comprador, Resultado
 from chaos.invariantes import Invariante, verificar
 
 FALHAS_DO_GATEWAY = {
@@ -90,7 +90,7 @@ async def derrubar(ambiente: Ambiente, quedas, inicio: float, registro: list[str
 
 async def carga(args, ambiente: Ambiente, produtos: list[int]) -> tuple[Resultado, list[str]]:
     resultado, registro = Resultado(), []
-    limites = httpx.Limits(max_connections=300, max_keepalive_connections=100)
+    limites = httpx.Limits(max_connections=REQUISICOES_SIMULTANEAS, max_keepalive_connections=100)
     compradores = [
         Comprador(n, args.semente, produtos, args.duracao) for n in range(args.compradores)
     ]
