@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError, TimeoutError
 
+from app.admission import AdmissionLimit
 from app.notifications.routes import router as notification_router
 from app.orders.routes import router as order_router
 from app.payments.routes import router as payment_router
@@ -18,6 +19,7 @@ app = FastAPI(
     version="1.0.0",
 )
 
+app.add_middleware(AdmissionLimit)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
