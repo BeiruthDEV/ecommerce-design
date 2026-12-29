@@ -104,7 +104,7 @@ GET    /notifications
 - [x] Reserva com expiração, idempotência e estorno
 - [x] Testes de caos e carga
 - [x] Contagem, devolução e compras de fornecedores
-- [ ] Previsão de demanda e reposição de estoque
+- [x] Previsão de demanda e reposição de estoque (falta medir com dados reais)
 - [ ] Deploy
 - [x] Autenticação nas rotas administrativas
 - [ ] Cadastro e login de usuário (JWT)

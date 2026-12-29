@@ -197,3 +197,20 @@ A primeira versão desta fase passou em 138 testes e no CI com o **worker parado
 ### Os testes detectam a remoção de cada proteção?
 
 20 de 20 casos. Na primeira rodada foram 18: o teste do limite de devolução passava porque o pedido já estava `Devolvido`, e não por causa do limite. Os dois testes foram reforçados.
+
+## Fase 6: previsão e reposição
+
+Método, resultados e limites em [`previsao.md`](previsao.md).
+
+| Decisão | Alternativa descartada |
+|---------|------------------------|
+| Manter o ponto de reposição como padrão da API | Trocar pela proposta: ela só ganha com orçamento apertado, e em dados sintéticos |
+| Comparar faltas para o **mesmo dinheiro parado** | Comparar só o atendimento: quem compra mais sempre pareceria melhor |
+| Cada política só vê as próprias vendas | Mostrar a demanda real: nenhuma loja sabe quanto deixou de vender |
+| Previsão simples, com o erro medido no passado | LightGBM: mais difícil de explicar, e sem dados reais não há como saber se compensa |
+| Compra lote a lote pelo ganho por real | Programação inteira: outra dependência para quase o mesmo resultado, porque cada lote a mais vale menos que o anterior |
+| A API sugere; uma pessoa cria a compra | Comprar sozinha: um erro de previsão viraria dívida com o fornecedor |
+
+### Os testes detectam a remoção de cada proteção?
+
+9 de 9 casos, entre eles a política enxergar 7 dias do futuro. O caso "hoje entra no histórico" escapou na primeira rodada e ganhou um teste.

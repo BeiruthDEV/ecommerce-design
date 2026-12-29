@@ -2,6 +2,10 @@
 
 Registro de toda mudança que afeta um cliente. O contrato completo está em [`openapi.json`](openapi.json), conferido por teste a cada push.
 
+## Fase 6
+
+Só rotas novas, administrativas: `PUT /products/{id}/supply-terms` (fornecedor, prazo, lote e custo) e `GET /replenishment/suggestions?budget=&policy=` (o que comprar hoje; não cria a compra).
+
 ## Fase 5
 
 | Onde | Antes | Agora |

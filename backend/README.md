@@ -98,6 +98,8 @@ Os testes falham se um dos dois for esquecido.
 | `app/worker.py` | Processo que executa a outbox e expira reservas |
 | `app/notifications` | Avisos de mudança de status |
 | `app/money.py` | Regra única de arredondamento |
+| `app/replenishment` | Previsão de demanda e sugestão de compra |
+| `backtest` | Compara as políticas de compra em dados históricos |
 | `chaos` | Simulador de compradores e quedas |
 | `gateway_sim` | Gateway de pagamento simulado; não faz parte do sistema |
 | `migrations` | Esquema do banco |
