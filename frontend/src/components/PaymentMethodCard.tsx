@@ -1,58 +1,49 @@
-import { Barcode, CreditCard, QrCode } from "lucide-react";
-
+import { currency } from "../lib/format";
+import { CARD_LIMIT } from "../lib/pricing";
 import type { PaymentMethod } from "../types";
 
 type PaymentMethodCardProps = {
   method: PaymentMethod;
   selected: boolean;
+  total: number;
   onSelect: (method: PaymentMethod) => void;
 };
 
-const paymentOptions = {
+const OPTIONS: Record<PaymentMethod, { title: string; description: string }> = {
+  pix: { title: "Pix", description: "Código simulado. O pedido fica pendente." },
   cartao: {
-    title: "Cartao",
-    description: "Aprovacao simulada com regra de limite.",
-    Icon: CreditCard,
+    title: "Cartão",
+    description: `Aprovação simulada na hora, até ${currency.format(CARD_LIMIT)}.`,
   },
-  pix: {
-    title: "Pix",
-    description: "Gera um codigo Pix para pagamento.",
-    Icon: QrCode,
-  },
-  boleto: {
-    title: "Boleto",
-    description: "Emite linha digitavel simulada.",
-    Icon: Barcode,
-  },
+  boleto: { title: "Boleto", description: "Linha digitável simulada. O pedido fica pendente." },
 };
 
-export function PaymentMethodCard({ method, selected, onSelect }: PaymentMethodCardProps) {
-  const option = paymentOptions[method];
-  const Icon = option.Icon;
+export function PaymentMethodCard({ method, selected, total, onSelect }: PaymentMethodCardProps) {
+  const { title, description } = OPTIONS[method];
+  const refused = method === "cartao" && total > CARD_LIMIT;
 
   return (
-    <button
-      type="button"
-      className={`focus-ring w-full rounded-2xl border p-4 text-left transition-all ${
-        selected
-          ? "border-moss bg-moss/8 shadow-active"
-          : "border-line bg-white hover:border-moss/40 hover:bg-paper/60"
-      }`}
-      onClick={() => onSelect(method)}
-    >
-      <div className="flex items-start gap-3">
-        <span
-          className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${
-            selected ? "bg-moss text-white" : "bg-paper text-moss"
-          }`}
-        >
-          <Icon size={20} />
+    <label className="pay-option">
+      <input
+        type="radio"
+        name="payment_method"
+        value={method}
+        checked={selected}
+        onChange={() => onSelect(method)}
+        className="pay-radio"
+        aria-describedby={`pagamento-${method}`}
+      />
+      <span>
+        <span className="block text-lg font-semibold leading-snug">{title}</span>
+        <span id={`pagamento-${method}`} className="quiet block text-[0.9375rem] leading-snug">
+          {description}
+          {refused && (
+            <span className="alert-text mt-1 block font-medium">
+              Este total passa do limite: o cartão será recusado.
+            </span>
+          )}
         </span>
-        <span>
-          <span className="block font-semibold text-ink">{option.title}</span>
-          <span className="mt-1 block text-sm leading-5 text-muted">{option.description}</span>
-        </span>
-      </div>
-    </button>
+      </span>
+    </label>
   );
 }

@@ -14,6 +14,23 @@ export type CartItem = {
 
 export type PaymentMethod = "cartao" | "pix" | "boleto";
 
+export type CheckoutForm = {
+  customer_name: string;
+  customer_email: string;
+  address: string;
+  payment_method: PaymentMethod;
+};
+
+export type Tab = "products" | "cart" | "orders";
+
+export type Notice = {
+  id: number;
+  type: "success" | "error" | "info" | "busy";
+  text: string;
+  /** Produto recém-adicionado: mostra a peça e o atalho para o carrinho. */
+  product?: Product;
+};
+
 export type OrderItem = {
   id: number;
   product_id: number;
