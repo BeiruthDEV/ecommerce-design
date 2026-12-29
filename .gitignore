@@ -11,3 +11,6 @@ frontend/vite.config.d.ts
 *.pyc
 DESIGN_PATTERNS.md
 VIDEO_SCRIPT.md
+
+# Dados do Kaggle: grandes e sem licença para redistribuir
+backend/data/
