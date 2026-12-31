@@ -1,53 +1,29 @@
-import { CreditCard } from "lucide-react";
-
 import { currency } from "../lib/format";
+import type { CartPrice } from "../lib/pricing";
 
-type OrderSummaryProps = {
-  subtotal: number;
-  shipping: number;
-  discount: number;
-  total: number;
-  disabled?: boolean;
-};
-
-export function OrderSummary({ subtotal, shipping, discount, total, disabled }: OrderSummaryProps) {
+export function OrderSummary({ price }: { price: CartPrice }) {
   return (
-    <div className="rounded-3xl border border-line/80 bg-ink p-5 text-white shadow-card">
-      <div>
-        <p className="text-xs font-bold uppercase text-white/55">
-          Resumo do pedido
-        </p>
-        <h3 className="mt-2 text-2xl font-semibold">Total da compra</h3>
+    <dl className="num grid gap-2">
+      <Row label="Subtotal" value={currency.format(price.subtotal)} />
+      <Row label="Frete" value={price.shipping === 0 ? "Grátis" : currency.format(price.shipping)} />
+      {price.discount > 0 && (
+        <Row label="Desconto de 5%" value={`- ${currency.format(price.discount)}`} />
+      )}
+      <div className="mt-2 flex items-baseline justify-between gap-4 border-t border-[color:var(--rule)] pt-4">
+        <dt className="text-lg font-semibold">Total</dt>
+        <dd className="text-[clamp(1.75rem,2.6vw,2.5rem)] font-bold leading-none tracking-[-0.03em]">
+          {currency.format(price.total)}
+        </dd>
       </div>
-
-      <div className="mt-6 space-y-3 text-sm">
-        <SummaryRow label="Subtotal" value={subtotal} />
-        <SummaryRow label="Frete" value={shipping} />
-        <SummaryRow label="Desconto" value={discount} />
-      </div>
-
-      <div className="mt-6 rounded-2xl bg-white/10 p-4">
-        <div className="flex items-end justify-between gap-4">
-          <span className="text-sm text-white/70">Total final</span>
-          <strong className="text-3xl font-semibold">{currency.format(total)}</strong>
-        </div>
-      </div>
-
-      <button
-        className="focus-ring mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-moss font-bold text-white shadow-button hover:bg-mossDark"
-        disabled={disabled}
-      >
-        <CreditCard size={18} /> Finalizar pedido
-      </button>
-    </div>
+    </dl>
   );
 }
 
-function SummaryRow({ label, value }: { label: string; value: number }) {
+function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex justify-between gap-4 text-white/80">
-      <span>{label}</span>
-      <span className="font-semibold text-white">{currency.format(value)}</span>
+    <div className="flex justify-between gap-4">
+      <dt className="quiet">{label}</dt>
+      <dd className="font-medium">{value}</dd>
     </div>
   );
 }

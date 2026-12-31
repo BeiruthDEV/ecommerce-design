@@ -1,72 +1,130 @@
-import { CalendarDays, Mail, ReceiptText } from "lucide-react";
+import { useId } from "react";
 
-import { currency, dateTime } from "../lib/format";
+import { currency, formatDateTime, ptBR } from "../lib/format";
+import { kindOf, type Kind } from "../lib/media";
+import { methodName, paymentCode, STATUSES, STEPS } from "../lib/order";
 import type { Order } from "../types";
-import { StatusBadge } from "./StatusBadge";
-
-const statuses = ["Pendente", "Pago", "Enviado", "Entregue", "Cancelado"];
+import { Pile } from "./Pile";
 
 type OrderCardProps = {
   order: Order;
+  busy: boolean;
   onStatusChange: (orderId: number, status: string) => void;
 };
 
-export function OrderCard({ order, onStatusChange }: OrderCardProps) {
+export function OrderCard({ order, busy, onStatusChange }: OrderCardProps) {
+  const id = useId();
+  const kinds = order.items
+    .map((item) => kindOf(item.product_name))
+    .filter((kind): kind is Kind => kind !== null);
+  const code = paymentCode(order);
+
   return (
-    <article className="rounded-3xl border border-line/80 bg-white p-5 shadow-card transition-all hover:-translate-y-0.5 hover:shadow-cardHover">
-      <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
-        <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h3 className="text-xl font-semibold text-ink">Pedido #{order.id}</h3>
-            <StatusBadge status={order.status} />
-          </div>
-          <div className="mt-3 grid gap-2 text-sm text-muted md:grid-cols-2">
-            <span className="flex items-center gap-2">
-              <Mail size={15} /> {order.customer_name} - {order.customer_email}
-            </span>
-            <span className="flex items-center gap-2">
-              <CalendarDays size={15} /> {dateTime.format(new Date(order.created_at))}
-            </span>
-            <span className="flex items-center gap-2">
-              <ReceiptText size={15} /> {order.payment_method} - {order.payment_status}
-            </span>
-          </div>
+    <article
+      className="border-t border-[color:var(--rule)] py-8 md:py-10"
+      aria-labelledby={`${id}-title`}
+    >
+      <div className="grid gap-x-8 gap-y-6 md:grid-cols-[176px_1fr]">
+        <div className="on-green self-start rounded-[var(--radius)] p-3 max-md:w-[132px] md:p-4">
+          <Pile kinds={kinds} />
         </div>
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <strong className="rounded-2xl bg-paper px-4 py-2 text-lg text-moss">
-            {currency.format(order.total)}
-          </strong>
-          <select
-            className="focus-ring h-11 rounded-2xl border border-line bg-white px-3 text-sm font-semibold text-ink"
-            value={order.status}
-            onChange={(event) => onStatusChange(order.id, event.target.value)}
-          >
-            {statuses.map((status) => (
-              <option key={status} value={status}>
-                {status}
-              </option>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+            <div>
+              <h3 id={`${id}-title`} className="title text-price">
+                Pedido {order.id}
+              </h3>
+              <p className="quiet num mt-2 leading-tight">{formatDateTime(order.created_at)}</p>
+            </div>
+            <p className="num text-price font-bold leading-none tracking-[-0.03em]">
+              {currency.format(order.total)}
+            </p>
+          </div>
+
+          <div className="mt-7 grid gap-x-8 gap-y-5 sm:grid-cols-[1fr_auto] sm:items-end">
+            <StatusTrack status={order.status} />
+            <label className="flex items-center gap-3 sm:block">
+              <span className="quiet block text-note leading-tight sm:mb-1.5">Mudar status</span>
+              <select
+                className="select"
+                value={order.status}
+                disabled={busy}
+                aria-label={`Mudar status do pedido ${order.id}`}
+                onChange={(event) => onStatusChange(order.id, event.target.value)}
+              >
+                {STATUSES.map((status) => (
+                  <option key={status} value={status}>
+                    {status}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <ul className="num mt-8">
+            {order.items.map((item) => (
+              <li
+                key={item.id}
+                className="flex items-baseline justify-between gap-4 border-t border-[color:var(--rule)] py-2.5"
+              >
+                <span>
+                  <span className="quiet">{item.quantity} x </span>
+                  <span className="font-semibold">{ptBR(item.product_name)}</span>
+                </span>
+                <span>{currency.format(item.unit_price * item.quantity)}</span>
+              </li>
             ))}
-          </select>
+            <li className="quiet flex flex-wrap justify-between gap-x-6 border-t border-[color:var(--rule)] pt-2.5 text-note">
+              <span>Frete: {order.shipping === 0 ? "grátis" : currency.format(order.shipping)}</span>
+              {order.discount > 0 && <span>Desconto: {currency.format(order.discount)}</span>}
+            </li>
+          </ul>
+
+          <dl className="mt-6 grid gap-x-8 gap-y-4 text-note leading-snug sm:grid-cols-2">
+            <div>
+              <dt className="quiet">Pagamento simulado</dt>
+              <dd className="num mt-1 break-words font-medium">
+                {methodName(order.payment_method)}, {ptBR(order.payment_status)}
+                <span className="mt-0.5 block font-normal">{code ?? ptBR(order.payment_details)}</span>
+              </dd>
+            </div>
+            <div>
+              <dt className="quiet">Entrega</dt>
+              <dd className="mt-1 break-words font-medium">
+                {order.customer_name}
+                <span className="mt-0.5 block font-normal">
+                  {order.address}
+                  <br />
+                  {order.customer_email}
+                </span>
+              </dd>
+            </div>
+          </dl>
         </div>
-      </div>
-
-      <p className="mt-4 rounded-2xl bg-paper/70 p-4 text-sm leading-6 text-muted">
-        {order.payment_details}
-      </p>
-
-      <div className="mt-4 divide-y divide-line/70 rounded-2xl border border-line/70">
-        {order.items.map((item) => (
-          <div key={item.id} className="flex justify-between gap-4 px-4 py-3 text-sm">
-            <span className="text-muted">
-              {item.quantity}x <strong className="text-ink">{item.product_name}</strong>
-            </span>
-            <span className="font-semibold text-ink">
-              {currency.format(item.unit_price * item.quantity)}
-            </span>
-          </div>
-        ))}
       </div>
     </article>
+  );
+}
+
+function StatusTrack({ status }: { status: string }) {
+  if (status === "Cancelado") {
+    return <p className="alert-text text-lg font-semibold leading-tight">Cancelado</p>;
+  }
+  const current = STEPS.indexOf(status);
+  return (
+    <ol className="track text-note leading-tight" aria-label={`Status: ${status}`}>
+      {STEPS.map((step, index) => (
+        <li
+          key={step}
+          data-done={index <= current}
+          data-passed={index < current}
+          aria-current={index === current ? "step" : undefined}
+          className={index === current ? "font-semibold" : "quiet"}
+        >
+          {step}
+        </li>
+      ))}
+    </ol>
   );
 }

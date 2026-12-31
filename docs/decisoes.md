@@ -233,3 +233,14 @@ Funcionamento, régua e limites em [`mensagens.md`](mensagens.md).
 ### Os testes detectam a remoção de cada proteção?
 
 20 de 20 casos. Na primeira rodada foram 15. Em dois, outra verificação barrava a leitura e o teste não conferia o motivo. Nos outros três faltava teste: a aprovação simultânea passava sem forçar a disputa, e dois casos de dispensa não eram cobertos.
+
+## Integração com a loja nova
+
+A `main` recebeu a loja nova e uma correção de estoque enquanto as fases andavam em outras branches.
+
+| Decisão | Alternativa descartada |
+|---------|------------------------|
+| Manter o back-end das fases e portar os sete testes de estoque da `main` | Manter `order_service.py`: as fases já devolvem o estoque, e seriam duas regras para a mesma coisa |
+| Cancelado é definitivo | Reativar, como na `main`: a cobrança já foi encerrada ou estornada, e o pedido voltaria sem pagamento |
+| Manter o visual do README e trocar o conteúdo | Manter os cinco padrões: o README descreveria classes que não existem mais |
+| Relatar o que falta na loja | Abrir `/orders` sem token: qualquer visitante leria nome, e-mail e endereço dos clientes |

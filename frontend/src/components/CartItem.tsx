@@ -1,7 +1,8 @@
-import { Minus, Plus, Trash2 } from "lucide-react";
+import { Minus, Plus, X } from "lucide-react";
 
-import { currency } from "../lib/format";
+import { currency, ptBR } from "../lib/format";
 import type { CartItem as CartItemType } from "../types";
+import { Thumb } from "./Thumb";
 
 type CartItemProps = {
   item: CartItemType;
@@ -10,56 +11,66 @@ type CartItemProps = {
 };
 
 export function CartItem({ item, onQuantityChange, onRemove }: CartItemProps) {
-  return (
-    <div className="grid gap-4 rounded-3xl border border-line/70 bg-white p-4 shadow-card sm:grid-cols-[96px_1fr]">
-      <img
-        src={item.product.image_url ?? ""}
-        alt={item.product.name}
-        className="h-24 w-full rounded-2xl object-cover sm:w-24"
-      />
-      <div className="min-w-0">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <h3 className="text-base font-semibold text-ink">{item.product.name}</h3>
-            <p className="mt-1 text-sm text-muted">{currency.format(item.product.price)} cada</p>
-          </div>
-          <strong className="text-lg text-moss">
-            {currency.format(item.product.price * item.quantity)}
-          </strong>
-        </div>
+  const { product, quantity } = item;
+  const name = ptBR(product.name);
+  const atLimit = quantity >= product.stock;
 
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <div className="flex items-center rounded-2xl border border-line bg-paper/70 p-1">
-            <button
-              type="button"
-              className="focus-ring grid h-9 w-9 place-items-center rounded-xl text-muted hover:bg-white hover:text-ink"
-              onClick={() => onQuantityChange(item.product.id, -1)}
-              aria-label="Diminuir quantidade"
-            >
-              <Minus size={16} />
-            </button>
-            <span className="min-w-10 text-center text-sm font-bold">{item.quantity}</span>
-            <button
-              type="button"
-              className="focus-ring grid h-9 w-9 place-items-center rounded-xl text-muted hover:bg-white hover:text-ink"
-              onClick={() => onQuantityChange(item.product.id, 1)}
-              aria-label="Aumentar quantidade"
-            >
-              <Plus size={16} />
-            </button>
-          </div>
-          <span className="text-xs font-semibold uppercase text-muted">
-            Max. {item.product.stock} unidades
+  return (
+    <li className="grid grid-cols-[84px_1fr_44px] items-center gap-x-4 border-t border-[color:var(--rule)] py-5 sm:grid-cols-[104px_1fr_auto_132px_44px] sm:gap-x-6">
+      <Thumb
+        product={product}
+        className="row-span-2 h-[72px] self-start sm:row-span-1 sm:h-20 sm:self-center"
+      />
+
+      <div className="min-w-0">
+        <h3 className="text-xl font-semibold leading-tight tracking-[-0.02em]">{name}</h3>
+        <p className="quiet num mt-1 text-note leading-tight">
+          {currency.format(product.price)} cada
+        </p>
+      </div>
+
+      <div className="col-start-2 row-start-2 mt-3 sm:col-start-auto sm:row-start-auto sm:mt-0">
+        <div className="inline-flex items-center rounded-full border border-[color:var(--field)]">
+          <button
+            type="button"
+            className="stepper"
+            onClick={() => onQuantityChange(product.id, -1)}
+            disabled={quantity <= 1}
+            aria-label={`Diminuir quantidade de ${name}`}
+          >
+            <Minus size={16} strokeWidth={2.4} aria-hidden="true" />
+          </button>
+          <span className="num min-w-6 text-center font-semibold" aria-live="polite">
+            <span className="sr-only">Quantidade: </span>
+            {quantity}
           </span>
           <button
             type="button"
-            className="focus-ring ml-auto flex h-10 items-center gap-2 rounded-xl border border-red-100 bg-red-50 px-3 text-sm font-semibold text-red-700 hover:bg-red-100"
-            onClick={() => onRemove(item.product.id)}
+            className="stepper"
+            onClick={() => onQuantityChange(product.id, 1)}
+            disabled={atLimit}
+            aria-label={`Aumentar quantidade de ${name}`}
           >
-            <Trash2 size={16} /> Remover
+            <Plus size={16} strokeWidth={2.4} aria-hidden="true" />
           </button>
         </div>
+        {atLimit && (
+          <p className="quiet mt-1.5 text-fine leading-tight">Máximo em estoque: {product.stock}</p>
+        )}
       </div>
-    </div>
+
+      <strong className="num col-span-2 col-start-2 row-start-3 mt-3 text-xl font-bold leading-none tracking-[-0.02em] sm:col-span-1 sm:col-start-auto sm:row-start-auto sm:mt-0 sm:text-right">
+        {currency.format(product.price * quantity)}
+      </strong>
+
+      <button
+        type="button"
+        className="stepper col-start-3 row-start-1 self-start sm:col-start-auto sm:row-start-auto sm:self-center"
+        onClick={() => onRemove(product.id)}
+        aria-label={`Remover ${name} do carrinho`}
+      >
+        <X size={18} strokeWidth={2.2} aria-hidden="true" />
+      </button>
+    </li>
   );
 }

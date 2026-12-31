@@ -8,10 +8,10 @@ type EmptyStateProps = {
 
 export function EmptyState({ title, description, action }: EmptyStateProps) {
   return (
-    <div className="rounded-2xl border border-dashed border-line/90 bg-white/70 px-6 py-10 text-center shadow-card backdrop-blur">
-      <h3 className="text-lg font-semibold text-ink">{title}</h3>
-      <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted">{description}</p>
-      {action && <div className="mt-5 flex justify-center">{action}</div>}
+    <div className="border-t border-[color:var(--rule)] py-14">
+      <h3 className="title max-w-[18ch] text-[clamp(1.75rem,3.4vw,3rem)]">{title}</h3>
+      <p className="quiet mt-4 max-w-[46ch] text-lg">{description}</p>
+      {action && <div className="mt-7">{action}</div>}
     </div>
   );
 }

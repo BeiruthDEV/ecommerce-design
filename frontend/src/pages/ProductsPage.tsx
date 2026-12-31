@@ -1,111 +1,203 @@
-import type { CartItem, Product } from "../types";
+import { useMemo, useState } from "react";
+
+import { CompareTable } from "../components/CompareTable";
 import { EmptyState } from "../components/EmptyState";
-import { ProductCard } from "../components/ProductCard";
+import { HeadsetFilm, readFeatures } from "../components/HeadsetFilm";
+import { Hero } from "../components/Hero";
+import { LoadingState } from "../components/LoadingState";
+import { BleedTile, TallTile, WideTile } from "../components/ProductTile";
+import { ShippingScale } from "../components/ShippingScale";
+import { currency } from "../lib/format";
+import { kindOf, STAGES } from "../lib/media";
+import { CARD_LIMIT } from "../lib/pricing";
+import { hrefOf } from "../lib/route";
+import type { CartItem, Product } from "../types";
 
 type ProductsPageProps = {
   products: Product[];
   cart: CartItem[];
+  subtotal: number;
+  loading: boolean;
+  error: string | null;
+  onRetry: () => void;
   onAdd: (product: Product) => void;
 };
 
-export function ProductsPage({ products, cart, onAdd }: ProductsPageProps) {
-  const featured = products[0];
+/** Pares largo + alto, cena de borda a borda entre eles, e o que não tiver cena própria no fim. */
+function arrange(products: Product[]) {
+  const shaped = (shape: "wide" | "tall" | "bleed") =>
+    products.filter((product) => {
+      const kind = kindOf(product.name);
+      return kind !== null && STAGES[kind].shape === shape;
+    });
+  const wide = shaped("wide");
+  const tall = shaped("tall");
+  const pairs = Array.from({ length: Math.max(wide.length, tall.length) }, (_, index) => ({
+    wide: wide[index],
+    tall: tall[index],
+  }));
+  return {
+    pairs,
+    bleed: shaped("bleed"),
+    others: products.filter((product) => kindOf(product.name) === null),
+  };
+}
+
+const PAYMENTS = [
+  {
+    name: "Cartão",
+    text: `Aprovação simulada na hora. Totais acima de ${currency.format(CARD_LIMIT)} são recusados pela regra de limite.`,
+  },
+  { name: "Pix", text: "Gera um código simulado e o pedido fica pendente." },
+  { name: "Boleto", text: "Emite uma linha digitável simulada e o pedido fica pendente." },
+];
+
+export function ProductsPage({
+  products,
+  cart,
+  subtotal,
+  loading,
+  error,
+  onRetry,
+  onAdd,
+}: ProductsPageProps) {
+  const [comparing, setComparing] = useState(false);
+  const { pairs, bleed, others } = useMemo(() => arrange(products), [products]);
+  const quantityOf = (productId: number) =>
+    cart.find((item) => item.product.id === productId)?.quantity ?? 0;
+  const tile = (product: Product) => ({ product, inCart: quantityOf(product.id), onAdd });
+
+  const headset = products.find((product) => kindOf(product.name) === "headset");
+  const features = headset ? readFeatures(headset.description) : null;
 
   return (
-    <section className="section-shell py-5 md:py-6">
-      {featured && (
-        <div className="mb-6 overflow-hidden rounded-[1.6rem] border border-line/80 bg-ink shadow-cardHover">
-          <div className="grid lg:grid-cols-[0.9fr_0.8fr]">
-            <div className="flex flex-col justify-between gap-5 p-6 text-white md:p-7">
-              <div>
-                <span className="inline-flex rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-bold uppercase text-white/75">
-                  Colecao tech
-                </span>
-                <h2 className="mt-4 max-w-xl text-3xl font-semibold leading-tight md:text-5xl">
-                  Seu setup com cara de loja premium.
-                </h2>
-                <p className="mt-3 max-w-lg text-sm leading-6 text-white/68">
-                  Produtos selecionados, checkout direto e pedidos acompanhados em um painel limpo.
-                </p>
-              </div>
+    <>
+      <Hero products={products} quantityOf={quantityOf} onAdd={onAdd} />
 
-              <div className="flex flex-wrap gap-2 text-xs text-white/75">
-                <div className="rounded-2xl border border-white/10 bg-white/8 px-4 py-3">
-                  <strong className="mr-2 text-lg text-white">{products.length}</strong>produtos
-                </div>
-                <div className="rounded-2xl border border-white/10 bg-white/8 px-4 py-3">
-                  <strong className="mr-2 text-lg text-white">3</strong>pagamentos
-                </div>
-                <div className="rounded-2xl border border-white/10 bg-white/8 px-4 py-3">
-                  <strong className="mr-2 text-lg text-white">Observer</strong>ativo
-                </div>
-              </div>
-            </div>
-
-            <div className="relative min-h-56 overflow-hidden lg:min-h-0">
-              <img
-                src={featured.image_url ?? ""}
-                alt={featured.name}
-                className="h-full w-full object-cover"
-              />
-              <div className="absolute inset-0 bg-gradient-to-r from-ink/40 via-transparent to-transparent lg:bg-gradient-to-l" />
-              <div className="absolute bottom-4 left-4 right-4 rounded-2xl border border-white/20 bg-white/90 p-3 shadow-card backdrop-blur">
-                <div className="flex items-center justify-between gap-4">
-                  <div>
-                    <p className="text-xs font-bold text-moss">Destaque da vitrine</p>
-                    <strong className="mt-1 block text-base text-ink">{featured.name}</strong>
-                  </div>
-                  <button
-                    type="button"
-                    className="focus-ring rounded-xl bg-moss px-3 py-2 text-sm font-bold text-white transition hover:bg-mossDark"
-                    onClick={() => onAdd(featured)}
-                  >
-                    Comprar
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-        <div>
-          <p className="text-xs font-bold uppercase text-moss">Catalogo</p>
-          <h2 className="mt-1 text-2xl font-semibold text-ink md:text-3xl">Produtos em destaque</h2>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {["Frete inteligente", "Estoque real", "Checkout seguro"].map((item) => (
-            <span
-              key={item}
-              className="rounded-full border border-line bg-white/75 px-4 py-2 text-sm font-semibold text-muted shadow-card"
+      <section id="produtos" className="on-light pb-24 pt-20 md:pb-36 md:pt-28" aria-labelledby="produtos-title">
+        <div className="frame mb-10 flex flex-col gap-6 md:mb-14 md:flex-row md:items-end md:justify-between">
+          <h2 id="produtos-title" className="title h-section max-w-[12ch]">
+            Escolha as peças
+          </h2>
+          {products.length > 1 && (
+            <div
+              className="segmented self-start md:self-end"
+              data-second={comparing}
+              role="group"
+              aria-label="Como ver os produtos"
             >
-              {item}
-            </span>
-          ))}
+              <button type="button" aria-pressed={!comparing} onClick={() => setComparing(false)}>
+                Vitrine
+              </button>
+              <button type="button" aria-pressed={comparing} onClick={() => setComparing(true)}>
+                Comparar
+              </button>
+            </div>
+          )}
         </div>
-      </div>
 
-      {products.length === 0 ? (
-        <EmptyState
-          title="Nenhum produto encontrado"
-          description="Execute o seed do backend para carregar os produtos iniciais da loja."
+        {loading ? (
+          <LoadingState />
+        ) : error ? (
+          <div className="frame" role="alert">
+            <EmptyState
+              title="Os produtos não carregaram"
+              description={error}
+              action={
+                <button type="button" className="btn btn-buy" onClick={onRetry}>
+                  Tentar de novo
+                </button>
+              }
+            />
+          </div>
+        ) : products.length === 0 ? (
+          <div className="frame">
+            <EmptyState
+              title="Nenhum produto cadastrado"
+              description="A API respondeu, mas o catálogo está vazio. Rode o seed do backend para preencher a loja."
+              action={
+                <button type="button" className="btn btn-line" onClick={onRetry}>
+                  Verificar de novo
+                </button>
+              }
+            />
+          </div>
+        ) : comparing ? (
+          <div className="frame">
+            <CompareTable products={products} quantityOf={quantityOf} onAdd={onAdd} />
+          </div>
+        ) : (
+          <div className="grid gap-y-16 md:gap-y-28">
+            {pairs.map(({ wide, tall }, index) => {
+              const wideTile = wide && (
+                <div key="wide" className={tall ? "lg:col-span-8" : "lg:col-span-12 lg:min-h-[640px]"}>
+                  <WideTile {...tile(wide)} />
+                </div>
+              );
+              const tallTile = tall && (
+                <div key="tall" className="lg:col-span-4">
+                  <TallTile {...tile(tall)} />
+                </div>
+              );
+              return (
+                <div key={wide?.id ?? tall?.id} className="contents">
+                  <div className="frame grid gap-x-8 gap-y-16 lg:grid-cols-12">
+                    {index % 2 === 0 ? [wideTile, tallTile] : [tallTile, wideTile]}
+                  </div>
+                  {bleed[index] && <BleedTile {...tile(bleed[index])} />}
+                </div>
+              );
+            })}
+            {bleed.slice(pairs.length).map((product) => (
+              <BleedTile key={product.id} {...tile(product)} />
+            ))}
+            {others.length > 0 && (
+              <div className="frame grid gap-x-8 gap-y-16 sm:grid-cols-2 lg:grid-cols-3">
+                {others.map((product) => (
+                  <TallTile key={product.id} {...tile(product)} />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
+      {headset && features && (
+        <HeadsetFilm
+          product={headset}
+          features={features}
+          inCart={quantityOf(headset.id)}
+          onAdd={onAdd}
         />
-      ) : (
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {products.map((product) => {
-            const inCart = cart.find((item) => item.product.id === product.id)?.quantity ?? 0;
-            return (
-              <ProductCard
-                key={product.id}
-                product={product}
-                inCart={inCart}
-                onAdd={onAdd}
-              />
-            );
-          })}
-        </div>
       )}
-    </section>
+
+      <section className="on-light py-20 md:py-32" aria-labelledby="custos-title">
+        <div className="frame grid gap-y-10 lg:grid-cols-12 lg:gap-x-8 lg:gap-y-20">
+          <h2 id="custos-title" className="title h-section max-w-[10ch] lg:col-span-5">
+            Pilha maior, frete zero
+          </h2>
+          <div className="lg:col-span-7 lg:pt-3">
+            <ShippingScale subtotal={subtotal} />
+            <a href={cart.length ? hrefOf("cart") : "#produtos"} className="btn btn-line mt-9">
+              {cart.length ? "Revisar o carrinho" : "Escolher peças"}
+            </a>
+          </div>
+          <h3 className="mt-6 text-xl font-semibold leading-snug tracking-[-0.02em] lg:col-span-5 lg:mt-0">
+            Três formas de pagar, todas simuladas
+          </h3>
+          <dl className="-mt-4 lg:col-span-7 lg:mt-0">
+            {PAYMENTS.map(({ name, text }) => (
+              <div
+                key={name}
+                className="grid gap-1 border-t border-[color:var(--rule)] py-5 sm:grid-cols-[9rem_1fr] sm:gap-6"
+              >
+                <dt className="text-lg font-semibold leading-snug">{name}</dt>
+                <dd className="quiet max-w-[52ch]">{text}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+    </>
   );
 }

@@ -2,15 +2,17 @@
 
 Registro de toda mudança que afeta um cliente. O contrato completo está em [`openapi.json`](openapi.json), conferido por teste a cada push.
 
-## O que o front-end da `main` precisa mudar
+## O que a loja precisa mudar
 
-O front-end novo chegou à `main` enquanto estas fases eram feitas em outras branches, e usa a API antiga. Conferido por leitura do código, sem executar os dois juntos:
+O front-end novo foi feito para a API antiga. Conferido no navegador, com uma compra em cada forma de pagamento: as três funcionam. O que falta:
 
 | Onde | O que acontece com a API nova |
 |------|-------------------------------|
 | Aba Pedidos: `GET /orders`, `GET /notifications` e mudança de status | 401. São rotas administrativas e precisam de `Authorization: Bearer` |
 | Seletor de status | Oferece `Pago`, que retorna 409, e não conhece `Em separacao` nem `Devolvido` |
-| Checkout | A compra funciona, mas a tela mostra "não deu para atualizar as listas" depois de cada uma, por causa do 401 acima |
+| Depois da compra | A tela avisa "não deu para atualizar as listas", e o pedido some ao recarregar a página, por causa do 401 acima |
+| Seletor, pedido cancelado | Oferece voltar para outro status, mas cancelado é definitivo: 409 |
+| `frontend/src/lib/pricing.ts` | Dois comentários citam arquivos que não existem mais |
 | Checkout, falha de rede | Não envia `Idempotency-Key`: tentar de novo pode criar outro pedido |
 
 O token administrativo **não pode ir no código do front-end**, porque qualquer visitante o leria. A aba Pedidos precisa de login ou de virar uma tela interna.
