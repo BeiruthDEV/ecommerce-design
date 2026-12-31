@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-import { currency, ptBR } from "../lib/format";
+import { currency, formatDateTime, ptBR } from "../lib/format";
 import { kindOf, type Kind } from "../lib/media";
 import { methodName, paymentCode } from "../lib/order";
 import type { Order } from "../types";
@@ -17,8 +17,9 @@ export function OrderResult({ order, onRebuild }: OrderResultProps) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus({ preventScroll: true }), [order.id]);
 
-  const refused = order.status === "Cancelado";
-  const paid = order.status === "Pago";
+  const refused = order.payment_status === "recusado";
+  const cancelled = order.status === "Cancelado";
+  const paid = order.payment_status === "aprovado";
   const code = paymentCode(order);
   const kinds = order.items
     .map((item) => kindOf(item.product_name))
@@ -28,16 +29,24 @@ export function OrderResult({ order, onRebuild }: OrderResultProps) {
     <div className="grid items-end gap-10 lg:grid-cols-12 lg:gap-8">
       <div className="lg:col-span-7">
         <h1 ref={heading} tabIndex={-1} className="title h-section max-w-[14ch]">
-          {refused ? "Pagamento recusado" : paid ? `Pedido ${order.id} pago` : `Pedido ${order.id} criado`}
+          {refused
+            ? "Pagamento recusado"
+            : cancelled
+              ? `Pedido ${order.id} cancelado`
+              : paid
+                ? `Pedido ${order.id} pago`
+                : `Pedido ${order.id} criado`}
         </h1>
         <p className="quiet mt-5 max-w-[48ch] text-lg">
           {refused
             ? `${ptBR(order.payment_details)} O pedido ${order.id} ficou registrado como cancelado.`
-            : paid
-              ? `${ptBR(order.payment_details)} Nenhum valor foi cobrado.`
-              : `Falta o pagamento por ${methodName(order.payment_method)}. O código é simulado e não movimenta dinheiro.`}
+            : cancelled
+              ? "Este pedido não será entregue."
+              : paid
+                ? `Pagamento por ${methodName(order.payment_method)} aprovado. É uma simulação: nenhum valor foi cobrado.`
+                : `Falta o pagamento por ${methodName(order.payment_method)}, até ${formatDateTime(order.reserved_until)}. O código é simulado e não movimenta dinheiro.`}
         </p>
-        {!refused && !paid && code && (
+        {code && (
           <div className="mt-7 max-w-[560px]">
             <CopyCode
               code={code}
@@ -55,7 +64,7 @@ export function OrderResult({ order, onRebuild }: OrderResultProps) {
         )}
       </div>
       <div
-        className={`mx-auto w-full max-w-[420px] lg:col-span-5 lg:max-w-none ${refused ? "opacity-40 grayscale" : ""}`}
+        className={`mx-auto w-full max-w-[420px] lg:col-span-5 lg:max-w-none ${cancelled ? "opacity-40 grayscale" : ""}`}
       >
         <Pile kinds={kinds} />
       </div>

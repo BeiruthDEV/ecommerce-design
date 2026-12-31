@@ -33,7 +33,7 @@ const DEMO = {
   address: "Rua das Flores, 123",
 };
 
-/** Mesmos limites de backend/app/schemas/order_schema.py, com mensagens que dizem o que fazer. */
+/** Mesmos limites de backend/app/orders/schemas.py, com mensagens que dizem o que fazer. */
 function validate(form: CheckoutForm): Errors {
   const errors: Errors = {};
   const name = form.customer_name.trim();

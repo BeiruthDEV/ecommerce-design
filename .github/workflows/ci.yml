@@ -43,3 +43,24 @@ jobs:
           cache-dependency-path: backend/requirements*.txt
       - run: pip install -r requirements-dev.txt
       - run: python -m chaos.run --compradores 200 --unidades 40 --duracao 10 --quedas 3
+
+  # A loja compilada contra a API de verdade: uma mudança que quebre as duas juntas aparece aqui.
+  loja:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: docker compose up --build --detach --wait
+      - run: npm run e2e
+      - if: failure()
+        run: docker compose logs

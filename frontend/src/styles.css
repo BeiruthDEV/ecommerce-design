@@ -832,24 +832,6 @@
   background: var(--ink);
 }
 
-.select {
-  height: 48px;
-  padding: 0 40px 0 16px;
-  appearance: none;
-  border: 1px solid var(--field);
-  border-radius: 999px;
-  background: var(--beige-2)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='none' stroke='%2310251e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 5 4 4 4-4'/%3E%3C/svg%3E")
-    no-repeat right 14px center;
-  color: var(--green);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.select:disabled {
-  opacity: 0.6;
-}
-
 /* Régua -------------------------------------------------------------------- */
 
 .scale-fill {

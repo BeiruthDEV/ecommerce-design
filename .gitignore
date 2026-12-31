@@ -14,3 +14,6 @@ VIDEO_SCRIPT.md
 
 # Dados do Kaggle: grandes e sem licença para redistribuir
 backend/data/
+
+frontend/test-results/
+frontend/playwright-report/

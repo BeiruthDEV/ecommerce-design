@@ -32,6 +32,7 @@ const ACCENTS: Record<string, string> = {
   invalida: "inválida",
   mecanico: "mecânico",
   nao: "não",
+  separacao: "separação",
   removivel: "removível",
   tateis: "táteis",
 };
