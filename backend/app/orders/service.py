@@ -1,4 +1,5 @@
 from decimal import Decimal
+from uuid import UUID
 
 from fastapi import HTTPException
 from sqlalchemy import select
@@ -34,6 +35,13 @@ def list_orders(db: Session) -> list[Order]:
 
 def get_order(db: Session, order_id: int) -> Order:
     order = db.get(Order, order_id)
+    if not order:
+        raise HTTPException(status_code=404, detail="Pedido nao encontrado")
+    return order
+
+
+def get_order_by_code(db: Session, tracking_code: UUID) -> Order:
+    order = db.scalar(select(Order).where(Order.tracking_code == str(tracking_code)))
     if not order:
         raise HTTPException(status_code=404, detail="Pedido nao encontrado")
     return order
