@@ -1,7 +1,8 @@
 backend/venv/
+.env
 backend/ecommerce.db
-backend/__pycache__/
-backend/app/**/__pycache__/
+__pycache__/
+.pytest_cache/
 frontend/node_modules/
 frontend/dist/
 frontend/*.tsbuildinfo
@@ -10,3 +11,6 @@ frontend/vite.config.d.ts
 *.pyc
 DESIGN_PATTERNS.md
 VIDEO_SCRIPT.md
+
+# Dados do Kaggle: grandes e sem licença para redistribuir
+backend/data/

@@ -43,7 +43,7 @@ O que melhoraria a loja: fotos reais dos cinco produtos (três ângulos, fundo n
 
 ## Comportamento preservado e corrigido
 
-Endpoints, payloads, regras de frete e desconto, formas de pagamento e avisos do Observer são os mesmos. No frontend mudou:
+O redesenho não mudou endpoints, payloads, regras de frete e desconto, formas de pagamento nem avisos. A API mudou depois, em outro trabalho; o que a loja precisa acompanhar está em [`api-changes.md`](api-changes.md). No frontend mudou:
 
 - Cartão recusado não aparece mais como pedido criado com sucesso.
 - Erro de validação da API (422) vira texto legível.
@@ -54,4 +54,4 @@ Endpoints, payloads, regras de frete e desconto, formas de pagamento e avisos do
 
 ## Estoque de pedidos cancelados
 
-Correção no backend (`OrderService.update_status`): um pedido recusado ou cancelado devolve os itens ao estoque uma única vez. Tirar um pedido de "Cancelado" volta a descontar o estoque, e a API recusa com 400 se não houver unidades. Pedidos cancelados antes desta correção não são ajustados retroativamente.
+Um pedido recusado ou cancelado devolve os itens ao estoque uma única vez. Na primeira versão desta correção, um pedido cancelado podia ser reativado. Hoje a API responde 409: a cobrança já foi encerrada ou estornada, e o pedido voltaria sem pagamento.

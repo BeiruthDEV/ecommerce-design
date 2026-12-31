@@ -116,13 +116,13 @@ def pile(x, base, scale, only=tuple(LAYERS)):
 def hero():
     w, h, s, x = 1000, 860, 8.3, 500
     start = assembled(s, 735)
-    # destino, lado, y do rótulo, ponto de partida do fio, padrão, frase
+    # destino, lado, y do rótulo, ponto de partida do fio, regra, frase
     opened = {
-        "headset": (118, 1, 112, 612, "Facade", "um checkout, uma porta"),
-        "smartphone": (292, -1, 292, 424, "Observer", "todo mundo fica sabendo"),
-        "teclado": (400, 1, 392, 670, "Strategy", "troca a tecla, não o código"),
-        "notebook": (522, -1, 512, 330, "Factory Method", "pede pelo nome, recebe pronto"),
-        "monitor": (672, 1, 762, 615, "Singleton", "uma conexão sustenta tudo"),
+        "headset": (118, 1, 112, 612, "Estoque real", "nunca fica negativo"),
+        "smartphone": (292, -1, 292, 424, "Sem excesso", "só vende o que existe"),
+        "teclado": (400, 1, 392, 670, "Uma cobrança", "mesmo se o cliente repetir"),
+        "notebook": (522, -1, 512, 330, "Pago é pago", "vira entrega ou estorno"),
+        "monitor": (672, 1, 762, 615, "Livro fechado", "saldo igual ao histórico"),
     }
     css = f"""
 .p{{animation:14s {EASE} infinite}}.t{{animation:tt 14s ease infinite}}.l{{opacity:0;animation:14s ease infinite}}
@@ -131,7 +131,7 @@ def hero():
 @keyframes zz{{0%,13%{{transform:scale(1.35)}}25%,84%{{transform:none}}94%,100%{{transform:scale(1.35)}}}}
 @keyframes tt{{0%,14%{{opacity:1}}19%,91%{{opacity:0}}97%,100%{{opacity:1}}}}
 @keyframes kk{{0%,15%{{opacity:1}}22%,88%{{opacity:0}}93%,100%{{opacity:1}}}}"""
-    body = '<g class="t">' + text(46, 150, "Cinco padrões,", 131, 700)
+    body = '<g class="t">' + text(46, 150, "Cinco regras,", 131, 700)
     body += text(46, 282, "uma", 131, 700) + text(954, 282, "loja.", 131, 700, anchor="end") + "</g>"
     body += '<g class="z">'
     labels = ""
@@ -147,7 +147,7 @@ def hero():
         if name != "headset":
             inner += piece(name, x, start[name], s, 'class="k"', f"{name}-contact")
         body += f'<g class="p p{i}">{inner}</g>'
-        order = 4 - i  # rótulos aparecem do topo para a base, na ordem em que o pedido passa
+        order = 4 - i  # rótulos aparecem do topo para a base, um por vez
         t = 26 + order * 2.2
         css += (
             f"@keyframes l{i}{{0%,{t:.1f}%{{opacity:0}}{t + 4:.1f}%,81%{{opacity:1}}85%,100%{{opacity:0}}}}"
@@ -164,13 +164,13 @@ def hero():
     body += "</g>" + labels
     body += '<g class="t">' + text(46, 758, "Design Shop", 26, 700)
     body += text(46, 790, "Loja full stack", 22, 500, MIST) + text(46, 818, "em React e FastAPI", 22, 500, MIST) + "</g>"
-    save("hero", w, h, "Cinco padrões, uma loja: a pilha de produtos se abre e mostra os cinco padrões de projeto", GREEN, ON_GREEN, body, css)
+    save("hero", w, h, "Cinco regras, uma loja: a pilha de produtos se abre e mostra o que nunca pode quebrar", GREEN, ON_GREEN, body, css)
 
 
 def buttons():
     for name, label, main in (
         ("loja", "Ver a loja", False),
-        ("padroes", "Os padrões", False),
+        ("regras", "As regras", False),
         ("api", "A API", False),
         ("rodar", "Rodar aqui", True),
     ):
@@ -244,7 +244,7 @@ def strategy():
 
 
 def observer():
-    names = [("E-mail", "simulado para o cliente"), ("Painel", "avisos na aba Pedidos"), ("Console", "linha no terminal da API")]
+    names = [("E-mail", "simulado para o cliente"), ("Painel", "aviso para a loja")]
     states = ["Pendente", "Pago", "Enviado", "Entregue"]
     css = cycle(4, 10) + "@keyframes w{0%{stroke-dashoffset:300}8%,100%{stroke-dashoffset:0}}.w{stroke-dasharray:300;animation:w 2.5s ease infinite}"
     css += "@keyframes b{0%,6%{transform:none}10%{transform:translateX(10px)}18%,100%{transform:none}}.b{animation:b 2.5s ease infinite}"
@@ -253,10 +253,10 @@ def observer():
     for i, s in enumerate(states):
         body += f'<g class="o{i}">' + text(210, 376, s, 36, 700, anchor="middle") + "</g>"
     for i, (name, detail) in enumerate(names):
-        y = 85 + i * 120
+        y = 145 + i * 120
         body += f'<path class="w" d="M385 205C480 205 470 {y} 580 {y}" fill="none" stroke="{GREEN}" stroke-width="3"/>'
         body += f'<g class="b"><circle cx="594" cy="{y}" r="11" fill="{GREEN}"/>' + text(624, y + 3, name, 32, 700) + text(624, y + 34, detail, 24, 500, SLATE) + "</g>"
-    save("observer", 1000, 410, "Cada mudança de status chega ao e-mail, ao painel e ao console", BEIGE, GREEN, body, css)
+    save("observer", 1000, 410, "Cada mudança de status chega ao e-mail e ao painel", BEIGE, GREEN, body, css)
 
 
 def singleton():

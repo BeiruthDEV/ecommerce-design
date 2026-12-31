@@ -1,0 +1,82 @@
+# Ambiente de desenvolvimento. As portas só abrem na própria máquina, e a senha
+# "ecommerce" é um valor local de conveniência: não use este arquivo em produção.
+name: ecommerce
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ecommerce
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ecommerce}
+      POSTGRES_DB: ecommerce
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backend/docker/create-test-db.sql:/docker-entrypoint-initdb.d/create-test-db.sql:ro
+    healthcheck:
+      # Por TCP: durante a criação do banco, o servidor provisório só atende no socket
+      # local, e checar por ele liberaria as migrações cedo demais.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "ecommerce"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Roda uma vez e termina. Fica fora da API para que duas instâncias não migrem juntas.
+  migrate:
+    build: ./backend
+    command: ["sh", "-c", "alembic upgrade head && python -m app.seed"]
+    environment: &app-env
+      DATABASE_URL: postgresql+psycopg://ecommerce:${POSTGRES_PASSWORD:-ecommerce}@db:5432/ecommerce
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-admin-local}
+      WEBHOOK_SECRET: &webhook-secret ${WEBHOOK_SECRET:-webhook-local}
+      GATEWAY_URL: http://gateway:9000
+      GATEWAY_TIMEOUT: ${GATEWAY_TIMEOUT:-3}
+      RESERVATION_SECONDS: ${RESERVATION_SECONDS:-0}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build: ./backend
+    environment:
+      <<: *app-env
+      # Só a API conversa com o modelo de linguagem, então só ela recebe a chave.
+      SUPPLIER_READER: ${SUPPLIER_READER:-regras}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_INPUT_PRICE: ${LLM_INPUT_PRICE:-}
+      LLM_OUTPUT_PRICE: ${LLM_OUTPUT_PRICE:-}
+      AUTO_APPLY_LIMIT: ${AUTO_APPLY_LIMIT:-0}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Executa a outbox (cobranças, estornos, avisos) e expira reservas.
+  worker:
+    build: ./backend
+    command: ["python", "-m", "app.worker"]
+    environment: *app-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # Faz o papel do gateway de pagamento, que na vida real seria de outra empresa.
+  gateway:
+    build: ./backend
+    command: ["uvicorn", "gateway_sim.main:app", "--host", "0.0.0.0", "--port", "9000"]
+    environment:
+      WEBHOOK_URL: http://api:8000/webhooks/payments
+      WEBHOOK_SECRET: *webhook-secret
+    ports:
+      - "127.0.0.1:9000:9000"
+
+volumes:
+  pgdata:
