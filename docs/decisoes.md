@@ -244,3 +244,16 @@ A `main` recebeu a loja nova e uma correção de estoque enquanto as fases andav
 | Cancelado é definitivo | Reativar, como na `main`: a cobrança já foi encerrada ou estornada, e o pedido voltaria sem pagamento |
 | Manter o visual do README e trocar o conteúdo | Manter os cinco padrões: o README descreveria classes que não existem mais |
 | Relatar o que falta na loja | Abrir `/orders` sem token: qualquer visitante leria nome, e-mail e endereço dos clientes |
+
+## Acompanhamento do pedido pelo cliente
+
+| Decisão | Alternativa descartada |
+|---------|------------------------|
+| Código aleatório por pedido (122 bits) | Número do pedido e e-mail: o número é sequencial, e o e-mail é fácil de descobrir |
+| Sem cadastro | Conta de cliente: obrigaria a criar senha para comprar |
+| Código em um cabeçalho | No endereço: ficaria nos logs do servidor e no histórico do navegador |
+| Resposta sem nome, e-mail e endereço | Pedido completo: um código vazado revelaria onde a pessoa mora |
+| Código em texto no banco | Hash: repetir a compra não poderia devolvê-lo, e quem lê o banco já vê o pedido |
+| `Cache-Control: no-store` | Sem o cabeçalho: o endereço é igual para todos, e um cache poderia entregar o pedido de outra pessoa |
+
+**Limitações:** quem perde o código perde o acesso, porque o e-mail da loja é simulado. O código não expira nem pode ser trocado. Pedidos anteriores ganharam um código na migração, mas os clientes deles não o conhecem.

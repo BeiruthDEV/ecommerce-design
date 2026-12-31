@@ -15,7 +15,16 @@ O front-end novo foi feito para a API antiga. Conferido no navegador, com uma co
 | `frontend/src/lib/pricing.ts` | Dois comentários citam arquivos que não existem mais |
 | Checkout, falha de rede | Não envia `Idempotency-Key`: tentar de novo pode criar outro pedido |
 
-O token administrativo **não pode ir no código do front-end**, porque qualquer visitante o leria. A aba Pedidos precisa de login ou de virar uma tela interna.
+O token administrativo **não pode ir no código do front-end**, porque qualquer visitante o leria. O cliente passa a usar `GET /tracking`, descrito a seguir; a administração precisa de uma tela com login.
+
+## Acompanhamento do pedido
+
+| Onde | Antes | Agora |
+|------|-------|-------|
+| `POST /checkout` | — | A resposta traz `tracking_code`. Guarde-o: não há como pedi-lo depois |
+| `GET /tracking` (nova, pública) | — | Mostra o pedido do código enviado no cabeçalho `Tracking-Code`, sem nome, e-mail nem endereço |
+
+Código desconhecido retorna 404; ausente ou malformado, 422. Um pedido por chamada. Nada mudou nas rotas administrativas.
 
 ## Fase 7
 

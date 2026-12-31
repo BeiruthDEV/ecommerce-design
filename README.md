@@ -163,11 +163,12 @@ A documentação interativa fica em **http://localhost:8000/docs**. Rotas com ca
 | :--- | :--- | :--- |
 | `GET` | `/products` | Lista os produtos |
 | `POST` | `/checkout` | Cria e cobra um pedido. Aceita `Idempotency-Key` |
+| `GET` | `/tracking` | Mostra ao cliente o pedido dele, pelo código recebido na compra |
 | `GET` 🔒 | `/orders` | Lista os pedidos |
 | `PATCH` 🔒 | `/orders/{order_id}/status` | Muda o status |
 | `GET` 🔒 | `/notifications` | Lista os avisos |
 
-São as rotas que a loja usa. Estoque, compras, devoluções e reposição estão na documentação interativa e em [`docs/openapi.json`](docs/openapi.json).
+São as rotas da loja; ela ainda não usa `/tracking`. Estoque, compras, devoluções e reposição estão na documentação interativa e em [`docs/openapi.json`](docs/openapi.json).
 
 Cada mudança de status gera um aviso:
 
