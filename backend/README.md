@@ -99,7 +99,9 @@ Os testes falham se um dos dois for esquecido.
 | `app/notifications` | Avisos de mudança de status |
 | `app/money.py` | Regra única de arredondamento |
 | `app/replenishment` | Previsão de demanda e sugestão de compra |
+| `app/supplier_messages` | Lê mensagens de fornecedor e propõe mudanças |
 | `backtest` | Compara as políticas de compra em dados históricos |
+| `evals` | Mensagens rotuladas e taxa de acerto do leitor |
 | `chaos` | Simulador de compradores e quedas |
 | `gateway_sim` | Gateway de pagamento simulado; não faz parte do sistema |
 | `migrations` | Esquema do banco |

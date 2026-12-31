@@ -2,6 +2,23 @@
 
 Registro de toda mudança que afeta um cliente. O contrato completo está em [`openapi.json`](openapi.json), conferido por teste a cada push.
 
+## O que o front-end da `main` precisa mudar
+
+O front-end novo chegou à `main` enquanto estas fases eram feitas em outras branches, e usa a API antiga. Conferido por leitura do código, sem executar os dois juntos:
+
+| Onde | O que acontece com a API nova |
+|------|-------------------------------|
+| Aba Pedidos: `GET /orders`, `GET /notifications` e mudança de status | 401. São rotas administrativas e precisam de `Authorization: Bearer` |
+| Seletor de status | Oferece `Pago`, que retorna 409, e não conhece `Em separacao` nem `Devolvido` |
+| Checkout | A compra funciona, mas a tela mostra "não deu para atualizar as listas" depois de cada uma, por causa do 401 acima |
+| Checkout, falha de rede | Não envia `Idempotency-Key`: tentar de novo pode criar outro pedido |
+
+O token administrativo **não pode ir no código do front-end**, porque qualquer visitante o leria. A aba Pedidos precisa de login ou de virar uma tela interna.
+
+## Fase 7
+
+Só rotas novas, administrativas: `POST /purchase-orders/{id}/messages`, `GET /supplier-messages?status=`, `POST /supplier-messages/{id}/approve` e `POST /supplier-messages/{id}/dismiss`. Registrar uma mensagem pode levar vários segundos com o modelo de linguagem ligado.
+
 ## Fase 6
 
 Só rotas novas, administrativas: `PUT /products/{id}/supply-terms` (fornecedor, prazo, lote e custo) e `GET /replenishment/suggestions?budget=&policy=` (o que comprar hoje; não cria a compra).

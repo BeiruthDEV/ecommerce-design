@@ -214,3 +214,22 @@ Método, resultados e limites em [`previsao.md`](previsao.md).
 ### Os testes detectam a remoção de cada proteção?
 
 9 de 9 casos, entre eles a política enxergar 7 dias do futuro. O caso "hoje entra no histórico" escapou na primeira rodada e ganhou um teste.
+
+## Fase 7: mensagens de fornecedor
+
+Funcionamento, régua e limites em [`mensagens.md`](mensagens.md).
+
+| Decisão | Alternativa descartada |
+|---------|------------------------|
+| Uma chamada com formato fixo | Agente com ferramentas: daria a um texto de fora o poder de agir no sistema |
+| Nenhum campo de texto livre na resposta | Um campo de resumo: a injeção falaria com quem aprova usando a voz do sistema |
+| Tudo exige aprovação até haver medição | Confiança declarada pelo modelo: é só mais um texto que ele escreve |
+| Chamar o modelo na própria requisição, sem segurar conexão do banco | Outbox: leituras de vários segundos ocupariam as 4 threads que tratam cobranças e estornos |
+| Estado inicial `Precisa de pessoa` | "Processando": se o processo caísse, a mensagem ficaria presa ali |
+| Recusa do modelo vai para uma pessoa | Tentar outro modelo: mensagem recusada é justamente a que alguém deve ler |
+| Modelo e preços por variável de ambiente | No código: mudam sem que o programa mude |
+| Leitor por palavras-chave como régua e padrão | Só um mock: não diria se o modelo vale o que custa |
+
+### Os testes detectam a remoção de cada proteção?
+
+20 de 20 casos. Na primeira rodada foram 15. Em dois, outra verificação barrava a leitura e o teste não conferia o motivo. Nos outros três faltava teste: a aprovação simultânea passava sem forçar a disputa, e dois casos de dispensa não eram cobertos.
