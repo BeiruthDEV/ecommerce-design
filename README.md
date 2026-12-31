@@ -2,124 +2,110 @@
 
 # E-commerce
 
-**Back-end de e-commerce que busca continuar correto sob concorrência e falhas, com front-end em React.**
+**Back-end de e-commerce que continua correto quando duas pessoas compram a última unidade, o banco cai ou o pagamento demora.**
 
-[![React](https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.169-009688?style=for-the-badge&logo=fastapi)](https://fastapi.tiangolo.com/)
-[![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python)](https://python.org/)
-![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)
+[![CI](https://github.com/BeiruthDEV/ecommerce-design/actions/workflows/ci.yml/badge.svg)](https://github.com/BeiruthDEV/ecommerce-design/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.12+-3776AB)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1)
+![Licença](https://img.shields.io/badge/Licen%C3%A7a-MIT-blue)
 
 </div>
 
----
+A primeira versão funcionava com um cliente de cada vez. Este repositório mostra o que quebrava com vários, e o teste que prova cada correção.
 
-## Sobre o projeto
+## O que quebrava
 
-Sistema de e-commerce com catálogo, checkout, pagamento simulado e gestão de pedidos. O foco é mostrar o que quebra num checkout real e provar, com testes, que deixou de quebrar.
+| Situação | Antes | Agora |
+|---|---|---|
+| Dois clientes compram a última unidade | Duas vendas, e o estoque terminava em 0, parecendo certo | Uma venda; o outro é avisado |
+| O mesmo produto aparece duas vezes no carrinho | Estoque em −2 | Quantidades somadas antes da baixa |
+| Cartão recusado | O produto sumia do estoque para sempre | Volta ao estoque |
+| Pix ou boleto nunca pago | Segurava a unidade para sempre | A reserva expira |
+| O servidor cai logo depois de cobrar | Cliente cobrado duas vezes ao tentar de novo | Mesma cobrança, reconhecida pela chave |
+| Qualquer pessoa muda o status do pedido | Um anônimo marcava o próprio Pix como pago | Só o gateway confirma pagamento |
+| R$ 569,80 no Pix | Cobrava R$ 569,79 | Valor exato |
 
-**Em evolução.** As falhas encontradas, com o estado de cada uma, estão em [`docs/diagnostico.md`](docs/diagnostico.md); as decisões, em [`docs/decisoes.md`](docs/decisoes.md).
+São 18 falhas ao todo, com causa e reprodução, em [`docs/diagnostico.md`](docs/diagnostico.md).
 
-> 📌 Origem acadêmica — desenvolvido como trabalho da disciplina de Arquitetura e Projeto de Software (Engenharia de Software, Universidade de Vassouras). Sendo evoluído para um projeto mais robusto com deploy, testes e banco de dados relacional em produção.
+## O que nunca pode quebrar
 
----
+1. O estoque disponível nunca fica negativo.
+2. Não se vende mais unidades do que existem.
+3. Nenhum pedido é cobrado duas vezes.
+4. Todo pagamento aprovado termina em pedido atendido ou estorno.
+5. O saldo de cada produto bate com a soma das movimentações.
 
-## Stack Técnica
+Um simulador solta os compradores e mata API, worker e banco com `SIGKILL` no meio das compras. No fim, compara o banco com o gateway, pedido a pedido.
 
-**Frontend:** React 18 · TypeScript · Vite · Tailwind CSS
+| Cenário | Resultado |
+|---|---|
+| 1.000 compradores, 100 unidades, 6 quedas | Os cinco mantidos |
+| 5.000 compradores, 500 unidades, 8 quedas | Os cinco mantidos |
+| O mesmo simulador, com a proteção de estoque removida | Reprovado nos 5 produtos |
+| O mesmo simulador, com a cobrança repetida após timeout | Reprovado, 16 cobranças sem pedido |
 
-**Backend:** Python 3.11+ · FastAPI · Pydantic · SQLAlchemy · Alembic · PostgreSQL
+As duas últimas linhas mostram que o simulador sabe reprovar. Relatórios em [`docs/caos`](docs/caos).
 
-**API:** REST — documentação interativa via Swagger em `/docs`, contrato em [`docs/openapi.json`](docs/openapi.json) e mudanças em [`docs/api-changes.md`](docs/api-changes.md)
+## Como funciona
 
----
+```mermaid
+flowchart LR
+    Cliente -->|compra| API
+    API -->|"pedido, baixa e tarefa<br/>na mesma transação"| DB[(PostgreSQL)]
+    Worker -->|executa tarefas| DB
+    API -->|cobra| Gateway[Gateway simulado]
+    Worker -->|"confere, estorna,<br/>encerra"| Gateway
+    Gateway -->|webhook assinado| API
+```
 
-## Funcionalidades
+- **Baixa de estoque em um só comando.** O banco confere e subtrai de uma vez, então não há intervalo para outro comprador entrar.
+- **Tarefa gravada junto com o pedido.** Se a API morre antes de cobrar, o worker encontra a tarefa e termina.
+- **Toda cobrança e todo estorno têm chave.** Repetir não cobra de novo.
+- **Livro de movimentações.** Cada mudança de saldo tem motivo e origem.
 
-- Listagem de produtos com nome, descrição, preço, imagem e estoque
-- Carrinho com adicionar, remover, alterar quantidade, subtotal, frete, desconto e total
-- Checkout com nome, e-mail, endereço e forma de pagamento
-- Pagamento simulado com Cartão de Crédito, Pix e Boleto
-- Criação e persistência de pedidos no PostgreSQL
-- Lista de pedidos com detalhes e mudança de status
-- Notificações ao mudar o status do pedido (e-mail simulado e painel)
+É um monólito modular, sem fila externa nem cache: nenhuma medição mostrou necessidade. As escolhas e o que foi descartado estão em [`docs/decisoes.md`](docs/decisoes.md).
 
----
+## Além da venda
 
-## Como rodar
+| Parte | Situação |
+|---|---|
+| Contagem física, avaria, devolução e estorno parcial | Pronto. Regras em [`docs/regras.md`](docs/regras.md) |
+| Compras: entrega parcial, atraso e desistência | Pronto |
+| Sugestão de compra com previsão de demanda | Funciona, mas **não supera a regra simples em geral**. Ganha com orçamento apertado e perde com folga. Só medido com dados sintéticos: [`docs/previsao.md`](docs/previsao.md) |
+| Leitura de mensagens de fornecedor por modelo de linguagem | Propõe, e uma pessoa aprova. **Acerto e custo do modelo ainda não medidos**: [`docs/mensagens.md`](docs/mensagens.md) |
 
-### Backend
+## Reproduzir
+
+Requer Docker:
 
 ```bash
 docker compose up --build
 ```
 
-Requer Docker. Já aplica as migrações e cadastra os produtos iniciais. Testes e desenvolvimento local: [`backend/README.md`](backend/README.md).
+A API sobe em `http://localhost:8000`, com a documentação em `/docs`. As rotas administrativas pedem `Authorization: Bearer admin-local`.
 
-- API: `http://localhost:8000`
-- Docs: `http://localhost:8000/docs`
+Com Python 3.12+ e as dependências instaladas ([passo a passo](backend/README.md)), a partir de `backend/`:
 
-### Frontend
+| Comando | O que faz |
+|---|---|
+| `python -m pytest` | Todos os testes, em PostgreSQL real |
+| `python -m chaos.run --semente 42` | Compradores e quedas; 1 a 3 minutos |
+| `python -m backtest.run --sintetico` | Compara as políticas de compra |
+| `python -m evals.run` | Taxa de acerto do leitor de mensagens |
 
-```bash
-cd frontend
-npm install
-npm run dev
-```
+Os testes e o simulador rodam no GitHub Actions a cada push.
 
-- App: `http://localhost:5173`
+## Limitações
 
----
+- **O gateway de pagamento é simulado.** Um real precisa aceitar chave de idempotência e estorno parcial com chave.
+- **As latências medidas não preveem produção.** Compradores, API e banco dividiram a mesma máquina de 4 CPUs.
+- **Há um único token administrativo.** O sistema não sabe qual pessoa fez cada ação.
+- **O front-end ainda não acompanha a API.** A compra funciona, mas a aba Pedidos recebe 401. O que mudar está em [`docs/api-changes.md`](docs/api-changes.md).
+- **Os prazos de devolução não passaram por revisão jurídica.**
+- **Não há deploy.**
 
-## Rotas da API
+## Origem
 
-```
-GET    /products
-GET    /products/{product_id}
-POST   /checkout
-GET    /orders
-GET    /orders/{order_id}
-PATCH  /orders/{order_id}/status
-GET    /notifications
-```
+Nasceu como trabalho da disciplina de Arquitetura e Projeto de Software, no curso de Engenharia de Software da Universidade de Vassouras.
 
----
-
-## Fluxo de teste
-
-1. Inicie o backend
-2. Inicie o frontend
-3. Adicione produtos ao carrinho
-4. Preencha o checkout e escolha a forma de pagamento
-5. Finalize o pedido e veja-o na aba Pedidos
-6. Altere o status (Pago → Enviado → Entregue)
-7. Observe as notificações no painel
-
----
-
-## Roadmap
-
-- [x] PostgreSQL com Docker Compose, migrações e CI
-- [x] Estoque e pedido corretos sob concorrência
-- [x] Reserva com expiração, idempotência e estorno
-- [x] Testes de caos e carga
-- [x] Contagem, devolução e compras de fornecedores
-- [x] Previsão de demanda e reposição de estoque (falta medir com dados reais)
-- [ ] Deploy
-- [x] Autenticação nas rotas administrativas
-- [ ] Cadastro e login de usuário (JWT)
-- [ ] Painel admin para gestão de produtos e estoque
-
----
-
-## Licença
-
-MIT — uso livre para fins de estudo e portfólio.
-
----
-
-<div align="center">
-
-**[BeiruthDEV](https://github.com/BeiruthDEV)** · [LinkedIn](https://www.linkedin.com/in/matheusbeiruth)
-
-</div>
+Licença MIT. [BeiruthDEV](https://github.com/BeiruthDEV) · [LinkedIn](https://www.linkedin.com/in/matheusbeiruth)

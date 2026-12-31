@@ -1,6 +1,6 @@
 # Backend
 
-API de e-commerce em FastAPI, SQLAlchemy e PostgreSQL. Requer Docker; para rodar os testes, também Python 3.11+.
+API de e-commerce em FastAPI, SQLAlchemy e PostgreSQL. Requer Docker; para rodar os testes, também Python 3.12+.
 
 ## Subir o ambiente
 
