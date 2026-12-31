@@ -39,7 +39,15 @@ services:
 
   api:
     build: ./backend
-    environment: *app-env
+    environment:
+      <<: *app-env
+      # Só a API conversa com o modelo de linguagem, então só ela recebe a chave.
+      SUPPLIER_READER: ${SUPPLIER_READER:-regras}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_INPUT_PRICE: ${LLM_INPUT_PRICE:-}
+      LLM_OUTPUT_PRICE: ${LLM_OUTPUT_PRICE:-}
+      AUTO_APPLY_LIMIT: ${AUTO_APPLY_LIMIT:-0}
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:

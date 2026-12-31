@@ -14,6 +14,7 @@ from app.purchasing.models import (
     SupplyTerm,
 )
 from app.stock.models import StockMovement
+from app.supplier_messages.models import SupplierMessage
 
 __all__ = [
     "Notification",
@@ -30,5 +31,6 @@ __all__ = [
     "Refund",
     "StockMovement",
     "Supplier",
+    "SupplierMessage",
     "SupplyTerm",
 ]

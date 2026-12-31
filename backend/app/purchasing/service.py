@@ -136,9 +136,18 @@ def _allocate(order: PurchaseOrder, product_id: int, quantity: int) -> None:
 
 
 def reschedule(db: Session, purchase_order_id: int, payload: ScheduleRequest) -> PurchaseOrder:
-    """Atraso, entrega dividida ou desistência: troca a previsão do que falta."""
-    _require_future([delivery.expected_on for delivery in payload.deliveries])
     order = lock_purchase_order(db, purchase_order_id)
+    apply_schedule(order, payload)
+    db.commit()
+    return order
+
+
+def apply_schedule(order: PurchaseOrder, payload: ScheduleRequest) -> None:
+    """Atraso, entrega dividida ou desistência: troca a previsão do que falta.
+
+    Quem chama já travou o pedido e faz o commit.
+    """
+    _require_future([delivery.expected_on for delivery in payload.deliveries])
     _require_open(order)
     open_lines = [
         line
@@ -186,8 +195,6 @@ def reschedule(db: Session, purchase_order_id: int, payload: ScheduleRequest) ->
             description=f"Produto {payload.product_id}: {plan}. Motivo: {payload.reason}"
         )
     )
-    db.commit()
-    return order
 
 
 def _require_open(order: PurchaseOrder) -> None:
