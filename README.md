@@ -153,7 +153,7 @@ Com Python 3.12+ e as dependências instaladas ([passo a passo](backend/README.m
 
 Para testar a loja no navegador, com a API no ar, rode `npx playwright install chromium` e `npm run e2e` em `frontend/`. As compras do teste ficam no banco local.
 
-Tudo roda no GitHub Actions a cada push, menos o backtest e a avaliação do leitor.
+Os testes, o simulador e a loja no navegador rodam no GitHub Actions a cada push.
 
 <br>
 
