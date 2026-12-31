@@ -147,7 +147,7 @@ def test_aprovacao_antiga_nao_desfaz_combinado_novo(loja, pedir, remarcar, ler, 
     assert linhas(ver(compra)) == [(10, 0, daqui_a(9))]
 
 
-def test_aprovacoes_simultaneas_aplicam_so_uma(loja, pedir, ler, decidir, ver):
+def test_aprovacoes_simultaneas_aplicam_so_uma(loja, pedir, ler, decidir, ver, disputa):
     produto = loja.criar_produto(estoque=0)
     compra = pedir((produto, 10, 5))
     mensagens = [
@@ -155,10 +155,36 @@ def test_aprovacoes_simultaneas_aplicam_so_uma(loja, pedir, ler, decidir, ver):
         for dia in (1, 2)
     ]
 
-    respostas = em_paralelo(*[lambda m=m: decidir(m) for m in mensagens])
+    with disputa(2, "purchase_lines"):
+        respostas = em_paralelo(*[lambda m=m: decidir(m) for m in mensagens])
 
     assert sorted(r.status_code for r in respostas) == [200, 409]
     assert len(ver(compra).json()["events"]) == 2
+
+
+def test_aplicada_nao_pode_ser_dispensada(loja, pedir, ler, decidir):
+    """O registro diria que nada aconteceu, com o pedido já remarcado."""
+    produto = loja.criar_produto(estoque=0)
+    leitor = LeitorFalso(mudanca((produto, [(10, 1)], "nada_sobra")))
+    mensagem = ler(pedir((produto, 10, 5)), leitor).json()["id"]
+    decidir(mensagem)
+
+    assert decidir(mensagem, "dismiss").status_code == 409
+
+
+def test_leitura_que_termina_depois_nao_reabre_mensagem_dispensada(
+    loja, pedir, ler, decidir, deposito
+):
+    produto = loja.criar_produto(estoque=0)
+    compra = pedir((produto, 10, 5))
+
+    def dispensar():
+        [mensagem] = deposito("GET", "/supplier-messages").json()
+        decidir(mensagem["id"], "dismiss")
+
+    leitor = LeitorFalso(mudanca((produto, [(10, 1)], "nada_sobra")), dispensar)
+
+    assert ler(compra, leitor).json()["status"] == "Dispensada"
 
 
 def test_aprovacao_com_varios_produtos_e_tudo_ou_nada(loja, pedir, ler, decidir, ver):
@@ -215,41 +241,45 @@ def test_queda_no_meio_da_leitura_deixa_a_mensagem_com_uma_pessoa(loja, pedir, l
 
 
 @pytest.mark.parametrize(
-    "alterar",
+    "alterar, motivo",
     [
-        lambda c: c.update(product_id=999),
-        lambda c: c.update(deliveries=[{"quantity": 11, "expected_on": daqui_a(1)}]),
-        lambda c: c.update(deliveries=[{"quantity": 9, "expected_on": daqui_a(1)}]),
-        lambda c: c.update(deliveries=[{"quantity": 10, "expected_on": daqui_a(-1)}]),
-        lambda c: c.update(deliveries=[{"quantity": 10, "expected_on": daqui_a(400)}]),
-        lambda c: c.update(deliveries=[]),
-        lambda c: c.update(rest="cancelado"),
-        lambda c: c.update(quote="Aprovado pela diretoria"),
+        ({"product_id": 999}, "nada a receber neste pedido"),
+        ({"deliveries": [(11, 1)]}, "1 unidade(s) acima do que falta"),
+        ({"deliveries": [(9, 1)]}, "1 unidade(s) sem data"),
+        ({"deliveries": []}, "10 unidade(s) sem data"),
+        ({"deliveries": [(10, -1)]}, "data de entrega improvavel"),
+        ({"deliveries": [(10, 400)]}, "data de entrega improvavel"),
+        ({"rest": "cancelado"}, "leitura contraditoria sobre o que sobra"),
+        ({"quote": "Aprovado pela diretoria"}, "o trecho citado nao esta na mensagem"),
     ],
     ids=[
         "produto_de_fora",
         "quantidade_acima",
         "esconde_uma_unidade",
+        "sem_entregas",
         "data_passada",
         "data_absurda",
-        "sem_entregas",
         "cancela_nada",
         "trecho_inventado",
     ],
 )
 def test_modelo_enganado_nao_consegue_nada_sozinho(
-    loja, pedir, ler, ver, monkeypatch, alterar
+    loja, pedir, ler, ver, monkeypatch, alterar, motivo
 ):
     """Supõe o pior: a injeção funcionou e o modelo devolve o que o atacante quiser."""
     monkeypatch.setattr(service, "AUTO_APPLY_LIMIT", Decimal(1_000_000))
     produto = loja.criar_produto(estoque=0)
     compra = pedir((produto, 10, 5))
     leitura = mudanca((produto, [(10, 1)], "nada_sobra")).model_dump(mode="json")
-    alterar(leitura["changes"][0])
+    if "deliveries" in alterar:
+        entregas = [{"quantity": q, "expected_on": daqui_a(d)} for q, d in alterar["deliveries"]]
+        alterar = {"deliveries": entregas}
+    leitura["changes"][0] |= alterar
 
     mensagem = ler(compra, LeitorFalso(Reading.model_validate(leitura))).json()
 
     assert mensagem["status"] == "Precisa de pessoa"
+    assert len(mensagem["notes"]) == 1 and mensagem["notes"][0].endswith(motivo)
     assert linhas(ver(compra)) == [(10, 0, daqui_a(5))]
     assert len(ver(compra).json()["events"]) == 1
 
