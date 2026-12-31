@@ -151,7 +151,9 @@ Com Python 3.12+ e as dependências instaladas ([passo a passo](backend/README.m
 | `python -m backtest.run --sintetico` | Compara as políticas de compra |
 | `python -m evals.run` | Taxa de acerto do leitor de mensagens |
 
-Os testes e o simulador rodam no GitHub Actions a cada push.
+Para testar a loja no navegador, com a API no ar, rode `npx playwright install chromium` e `npm run e2e` em `frontend/`. As compras do teste ficam no banco local.
+
+Os testes, o simulador e a loja no navegador rodam no GitHub Actions a cada push.
 
 <br>
 
@@ -163,11 +165,12 @@ A documentação interativa fica em **http://localhost:8000/docs**. Rotas com ca
 | :--- | :--- | :--- |
 | `GET` | `/products` | Lista os produtos |
 | `POST` | `/checkout` | Cria e cobra um pedido. Aceita `Idempotency-Key` |
+| `GET` | `/tracking` | Mostra ao cliente o pedido dele, pelo código recebido na compra |
 | `GET` 🔒 | `/orders` | Lista os pedidos |
 | `PATCH` 🔒 | `/orders/{order_id}/status` | Muda o status |
 | `GET` 🔒 | `/notifications` | Lista os avisos |
 
-São as rotas que a loja usa. Estoque, compras, devoluções e reposição estão na documentação interativa e em [`docs/openapi.json`](docs/openapi.json).
+A loja usa as três primeiras. Estoque, compras, devoluções e reposição estão na documentação interativa e em [`docs/openapi.json`](docs/openapi.json).
 
 Cada mudança de status gera um aviso:
 
@@ -180,7 +183,8 @@ Cada mudança de status gera um aviso:
 - **O gateway de pagamento é simulado.** Um real precisa aceitar chave de idempotência e estorno parcial com chave.
 - **As latências medidas não preveem produção.** Compradores, API e banco dividiram a mesma máquina de 4 CPUs.
 - **Há um único token administrativo.** O sistema não sabe qual pessoa fez cada ação.
-- **A aba Pedidos ainda não funciona com esta API.** A compra funciona, mas o histórico recebe 401 e some ao recarregar a página. O que mudar está em [`docs/api-changes.md`](docs/api-changes.md).
+- **Não há tela administrativa.** Mudar status e ver todos os pedidos exige `/docs` ou `curl`.
+- **O cliente só vê os pedidos no navegador em que comprou.** Não há cadastro, e o e-mail é simulado.
 - **Os prazos de devolução não passaram por revisão jurídica.**
 - **Não há deploy.**
 

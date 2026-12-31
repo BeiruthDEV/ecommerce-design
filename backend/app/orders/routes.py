@@ -1,4 +1,5 @@
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Response
 from sqlalchemy.orm import Session
@@ -9,18 +10,20 @@ from app.orders import checkout as checkout_service
 from app.orders import returns, service
 from app.orders.schemas import (
     CheckoutRequest,
+    CheckoutResponse,
     OrderResponse,
     OrderStatusUpdate,
     RestockRequest,
     ReturnRequest,
     ReturnResponse,
+    TrackingResponse,
 )
 
 router = APIRouter()
 ADMIN = {"tags": ["orders"], "dependencies": [Depends(require_admin)]}
 
 
-@router.post("/checkout", response_model=OrderResponse, status_code=201, tags=["checkout"])
+@router.post("/checkout", response_model=CheckoutResponse, status_code=201, tags=["checkout"])
 def checkout(
     payload: CheckoutRequest,
     response: Response,
@@ -38,6 +41,18 @@ def checkout(
     if not created:
         response.status_code = 200
     return order
+
+
+@router.get("/tracking", response_model=TrackingResponse, tags=["checkout"])
+def track_order(
+    # No cabeçalho, e não no endereço, que ficaria nos logs e no histórico do navegador.
+    tracking_code: Annotated[UUID, Header(description="Codigo devolvido pelo checkout")],
+    response: Response,
+    db: Session = Depends(get_db),
+):
+    # O endereço é igual para todos: um cache entregaria o pedido de outra pessoa.
+    response.headers["Cache-Control"] = "no-store"
+    return service.get_order_by_code(db, tracking_code)
 
 
 @router.get("/orders", response_model=list[OrderResponse], **ADMIN)

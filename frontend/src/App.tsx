@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { api, ConnectionError } from "./api/client";
+import { api, ApiError, ConnectionError, type Purchase } from "./api/client";
 import { Footer } from "./components/Footer";
 import { Header } from "./components/Header";
 import { Notice } from "./components/Notice";
 import { ptBR } from "./lib/format";
+import { saveCode, savedCodes } from "./lib/myOrders";
 import { priceCart } from "./lib/pricing";
 import { goTo, hrefOf, useTab } from "./lib/route";
 import { CartPage } from "./pages/CartPage";
@@ -14,7 +15,6 @@ import type {
   CartItem,
   CheckoutForm,
   Notice as NoticeType,
-  Notification,
   Order,
   Product,
 } from "./types";
@@ -22,7 +22,7 @@ import type {
 const TITLES = {
   products: "Design Shop | Monte o seu setup",
   cart: "Carrinho | Design Shop",
-  orders: "Pedidos | Design Shop",
+  orders: "Meus pedidos | Design Shop",
 };
 
 const explain = (error: unknown, fallback: string) =>
@@ -32,18 +32,28 @@ const explain = (error: unknown, fallback: string) =>
       ? ptBR(error.message)
       : fallback;
 
+/** Sem resposta clara, a compra pode ter sido gravada ou não. */
+const isUncertain = (error: unknown) =>
+  error instanceof ConnectionError || (error instanceof ApiError && error.status >= 500);
+
+function newKey() {
+  // crypto.randomUUID só existe em HTTPS e em localhost.
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 function App() {
   const tab = useTab();
   const [products, setProducts] = useState<Product[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
-  const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loadingProducts, setLoadingProducts] = useState(true);
+  const [loadingOrders, setLoadingOrders] = useState(true);
   const [productsError, setProductsError] = useState<string | null>(null);
   const [ordersError, setOrdersError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<NoticeType | null>(null);
-  const [latestOrder, setLatestOrder] = useState<Order | null>(null);
+  const [latestId, setLatestId] = useState<number | null>(null);
   const [checkoutForm, setCheckoutForm] = useState<CheckoutForm>({
     customer_name: "",
     customer_email: "",
@@ -51,6 +61,8 @@ function App() {
     payment_method: "pix",
   });
   const noticeId = useRef(0);
+  /** Compra enviada sem resposta clara: repetir igual usa a mesma chave. */
+  const unanswered = useRef<{ purchase: string; key: string } | null>(null);
 
   const price = useMemo(() => priceCart(cart), [cart]);
   const units = cart.reduce((sum, item) => sum + item.quantity, 0);
@@ -61,15 +73,9 @@ function App() {
   }, []);
   const dismiss = useCallback(() => setNotice(null), []);
 
-  /** Cada lista falha sozinha: pedidos fora do ar não apagam o catálogo. Devolve se tudo chegou. */
-  const loadData = useCallback(async () => {
-    const [productData, orderData, notificationData] = await Promise.allSettled([
-      api.listProducts(),
-      api.listOrders(),
-      api.listNotifications(),
-    ]);
-    if (productData.status === "fulfilled") {
-      const fresh = productData.value;
+  const loadProducts = useCallback(async () => {
+    try {
+      const fresh = await api.listProducts();
       setProducts(fresh);
       setProductsError(null);
       // O carrinho guarda uma cópia do produto: preço e estoque precisam acompanhar a loja.
@@ -80,25 +86,54 @@ function App() {
           return product && quantity > 0 ? [{ product, quantity }] : [];
         }),
       );
-    } else {
-      setProductsError(explain(productData.reason, "Erro ao carregar os produtos."));
+    } catch (error) {
+      setProductsError(explain(error, "Erro ao carregar os produtos."));
     }
-    if (orderData.status === "fulfilled") {
-      setOrders(orderData.value);
-      setOrdersError(null);
-    } else {
-      setOrdersError(explain(orderData.reason, "Erro ao carregar os pedidos."));
-    }
-    if (notificationData.status === "fulfilled") setNotifications(notificationData.value);
-    return [productData, orderData, notificationData].every(({ status }) => status === "fulfilled");
   }, []);
 
-  const reload = useCallback(() => {
-    setLoading(true);
-    void loadData().finally(() => setLoading(false));
-  }, [loadData]);
+  const loadOrders = useCallback(async () => {
+    const results = await Promise.allSettled(savedCodes().map(api.trackOrder));
+    const found = results.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []));
+    // 404: o banco foi recriado. O código fica guardado, mas não é uma falha a mostrar.
+    const failure = results.find(
+      (result) =>
+        result.status === "rejected" &&
+        !(result.reason instanceof ApiError && result.reason.status === 404),
+    );
+    // Junta em vez de trocar: uma compra pode ter terminado enquanto a consulta estava no ar,
+    // e o que não respondeu agora continua como estava na tela.
+    setOrders((current) =>
+      [...found, ...current.filter((order) => !found.some(({ id }) => id === order.id))].sort(
+        (a, b) => b.id - a.id,
+      ),
+    );
+    setOrdersError(
+      failure?.status === "rejected"
+        ? explain(failure.reason, "Erro ao carregar os pedidos.")
+        : null,
+    );
+  }, []);
 
-  useEffect(reload, [reload]);
+  // Separados: uma consulta lenta de pedidos não pode esconder a vitrine.
+  const reloadProducts = useCallback(() => {
+    setLoadingProducts(true);
+    void loadProducts().finally(() => setLoadingProducts(false));
+  }, [loadProducts]);
+
+  const reloadOrders = useCallback(() => {
+    setLoadingOrders(true);
+    void loadOrders().finally(() => setLoadingOrders(false));
+  }, [loadOrders]);
+
+  useEffect(reloadProducts, [reloadProducts]);
+  useEffect(reloadOrders, [reloadOrders]);
+
+  // O pagamento e o envio mudam fora daqui: voltar à aba busca o andamento atual.
+  const firstLoad = useRef(true);
+  useEffect(() => {
+    if (!firstLoad.current && tab === "orders") void loadOrders();
+    firstLoad.current = false;
+  }, [tab, loadOrders]);
 
   useEffect(() => {
     document.title = TITLES[tab];
@@ -147,58 +182,46 @@ function App() {
       return;
     }
 
+    const purchase: Purchase = {
+      customer_name: checkoutForm.customer_name.trim(),
+      customer_email: checkoutForm.customer_email.trim(),
+      address: checkoutForm.address.trim(),
+      payment_method: checkoutForm.payment_method,
+      items: cart.map((item) => ({
+        product_id: item.product.id,
+        quantity: item.quantity,
+      })),
+      expected_total: price.total,
+    };
+    const content = JSON.stringify(purchase);
+    if (unanswered.current?.purchase !== content) {
+      unanswered.current = { purchase: content, key: newKey() };
+    }
+
     setBusy(true);
     notify({ type: "busy", text: "Enviando o pedido..." });
-    let order: Order;
     try {
-      order = await api.checkout({
-        customer_name: checkoutForm.customer_name.trim(),
-        customer_email: checkoutForm.customer_email.trim(),
-        address: checkoutForm.address.trim(),
-        payment_method: checkoutForm.payment_method,
-        items: cart.map((item) => ({
-          product_id: item.product.id,
-          quantity: item.quantity,
-        })),
-      });
+      const { tracking_code, ...order } = await api.checkout(purchase, unanswered.current.key);
+      unanswered.current = null;
+      saveCode(tracking_code);
+      setCart([]);
+      setLatestId(order.id);
+      setOrders((current) => [order, ...current.filter((entry) => entry.id !== order.id)]);
+      dismiss();
+      goTo(hrefOf("orders"));
+      void loadProducts();
     } catch (error) {
-      notify({ type: "error", text: explain(error, "Erro ao finalizar pedido.") });
-      setBusy(false);
-      return;
-    }
-
-    // Daqui em diante o pedido existe: falhar ao atualizar as listas não pode parecer falha na compra.
-    setCart([]);
-    setLatestOrder(order);
-    setOrders((current) => [order, ...current.filter((entry) => entry.id !== order.id)]);
-    dismiss();
-    goTo(hrefOf("orders"));
-    const complete = await loadData();
-    if (!complete) {
-      notify({
-        type: "error",
-        text: `O pedido ${order.id} foi criado, mas não deu para atualizar as listas agora.`,
-      });
-    }
-    setBusy(false);
-  }
-
-  async function updateStatus(orderId: number, status: string) {
-    if (busy) return;
-    setBusy(true);
-    notify({ type: "busy", text: "Atualizando o status..." });
-    try {
-      const updated = await api.updateOrderStatus(orderId, status);
-      setOrders((current) => current.map((order) => (order.id === orderId ? updated : order)));
-      setLatestOrder((current) => (current?.id === orderId ? null : current));
-      const complete = await loadData();
-      notify(
-        complete
-          ? { type: "success", text: `Pedido ${orderId}: ${status}. Avisos gerados pelo Observer.` }
-          : { type: "error", text: `Pedido ${orderId}: ${status}. As listas não atualizaram.` },
-      );
-    } catch (error) {
-      notify({ type: "error", text: explain(error, "Erro ao atualizar status.") });
+      if (isUncertain(error)) {
+        notify({
+          type: "error",
+          text: "Não recebemos a confirmação. Tente de novo sem mudar o pedido: não há risco de comprar duas vezes.",
+        });
+      } else {
+        unanswered.current = null;
+        notify({ type: "error", text: explain(error, "Erro ao finalizar pedido.") });
+        // A recusa costuma ser preço ou estoque que mudou: mostra os valores atuais.
+        await loadProducts();
+      }
     } finally {
       setBusy(false);
     }
@@ -245,9 +268,9 @@ function App() {
             products={products}
             cart={cart}
             subtotal={price.subtotal}
-            loading={loading}
+            loading={loadingProducts}
             error={productsError}
-            onRetry={reload}
+            onRetry={reloadProducts}
             onAdd={addToCart}
           />
         )}
@@ -266,13 +289,10 @@ function App() {
         {tab === "orders" && (
           <OrdersPage
             orders={orders}
-            notifications={notifications}
-            latest={latestOrder}
-            loading={loading}
+            latest={orders.find((order) => order.id === latestId) ?? null}
+            loading={loadingOrders}
             error={ordersError}
-            busy={busy}
-            onRetry={reload}
-            onStatusChange={updateStatus}
+            onRetry={reloadOrders}
             onRebuild={rebuildCart}
           />
         )}

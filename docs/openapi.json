@@ -120,7 +120,52 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OrderResponse"
+                  "$ref": "#/components/schemas/CheckoutResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tracking": {
+      "get": {
+        "tags": [
+          "checkout"
+        ],
+        "summary": "Track Order",
+        "operationId": "track_order_tracking_get",
+        "parameters": [
+          {
+            "name": "tracking-code",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Codigo devolvido pelo checkout",
+              "title": "Tracking-Code"
+            },
+            "description": "Codigo devolvido pelo checkout"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackingResponse"
                 }
               }
             }
@@ -1335,6 +1380,126 @@
         ],
         "title": "CheckoutRequest"
       },
+      "CheckoutResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "payment_method": {
+            "type": "string",
+            "title": "Payment Method"
+          },
+          "payment_status": {
+            "type": "string",
+            "title": "Payment Status"
+          },
+          "payment_details": {
+            "type": "string",
+            "title": "Payment Details"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "subtotal": {
+            "type": "number",
+            "title": "Subtotal"
+          },
+          "shipping": {
+            "type": "number",
+            "title": "Shipping"
+          },
+          "discount": {
+            "type": "number",
+            "title": "Discount"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "reserved_until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Reserved Until"
+          },
+          "delivered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivered At"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderItemResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "refunds": {
+            "items": {
+              "$ref": "#/components/schemas/RefundResponse"
+            },
+            "type": "array",
+            "title": "Refunds"
+          },
+          "customer_name": {
+            "type": "string",
+            "title": "Customer Name"
+          },
+          "customer_email": {
+            "type": "string",
+            "title": "Customer Email"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "restock_pending": {
+            "type": "boolean",
+            "title": "Restock Pending"
+          },
+          "tracking_code": {
+            "type": "string",
+            "title": "Tracking Code",
+            "description": "Guarde: da acesso ao pedido em GET /tracking"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "payment_method",
+          "payment_status",
+          "payment_details",
+          "status",
+          "subtotal",
+          "shipping",
+          "discount",
+          "total",
+          "created_at",
+          "reserved_until",
+          "delivered_at",
+          "items",
+          "refunds",
+          "customer_name",
+          "customer_email",
+          "address",
+          "restock_pending",
+          "tracking_code"
+        ],
+        "title": "CheckoutResponse"
+      },
       "CountRequest": {
         "properties": {
           "counted": {
@@ -1700,18 +1865,6 @@
             "type": "integer",
             "title": "Id"
           },
-          "customer_name": {
-            "type": "string",
-            "title": "Customer Name"
-          },
-          "customer_email": {
-            "type": "string",
-            "title": "Customer Email"
-          },
-          "address": {
-            "type": "string",
-            "title": "Address"
-          },
           "payment_method": {
             "type": "string",
             "title": "Payment Method"
@@ -1766,10 +1919,6 @@
             ],
             "title": "Delivered At"
           },
-          "restock_pending": {
-            "type": "boolean",
-            "title": "Restock Pending"
-          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/OrderItemResponse"
@@ -1783,14 +1932,27 @@
             },
             "type": "array",
             "title": "Refunds"
+          },
+          "customer_name": {
+            "type": "string",
+            "title": "Customer Name"
+          },
+          "customer_email": {
+            "type": "string",
+            "title": "Customer Email"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "restock_pending": {
+            "type": "boolean",
+            "title": "Restock Pending"
           }
         },
         "type": "object",
         "required": [
           "id",
-          "customer_name",
-          "customer_email",
-          "address",
           "payment_method",
           "payment_status",
           "payment_details",
@@ -1802,9 +1964,12 @@
           "created_at",
           "reserved_until",
           "delivered_at",
-          "restock_pending",
           "items",
-          "refunds"
+          "refunds",
+          "customer_name",
+          "customer_email",
+          "address",
+          "restock_pending"
         ],
         "title": "OrderResponse"
       },
@@ -2417,6 +2582,101 @@
           "unit_cost"
         ],
         "title": "SupplyTermData"
+      },
+      "TrackingResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "payment_method": {
+            "type": "string",
+            "title": "Payment Method"
+          },
+          "payment_status": {
+            "type": "string",
+            "title": "Payment Status"
+          },
+          "payment_details": {
+            "type": "string",
+            "title": "Payment Details"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "subtotal": {
+            "type": "number",
+            "title": "Subtotal"
+          },
+          "shipping": {
+            "type": "number",
+            "title": "Shipping"
+          },
+          "discount": {
+            "type": "number",
+            "title": "Discount"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "reserved_until": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Reserved Until"
+          },
+          "delivered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivered At"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderItemResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "refunds": {
+            "items": {
+              "$ref": "#/components/schemas/RefundResponse"
+            },
+            "type": "array",
+            "title": "Refunds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "payment_method",
+          "payment_status",
+          "payment_details",
+          "status",
+          "subtotal",
+          "shipping",
+          "discount",
+          "total",
+          "created_at",
+          "reserved_until",
+          "delivered_at",
+          "items",
+          "refunds"
+        ],
+        "title": "TrackingResponse",
+        "description": "O que o código de acompanhamento mostra: nada que identifique o comprador."
       },
       "ValidationError": {
         "properties": {

@@ -1,21 +1,17 @@
 import { useState } from "react";
 
 import { EmptyState } from "../components/EmptyState";
-import { NotificationCard } from "../components/NotificationCard";
 import { OrderCard } from "../components/OrderCard";
 import { OrderResult } from "../components/OrderResult";
 import { plural } from "../lib/format";
-import type { Notification, Order } from "../types";
+import type { Order } from "../types";
 
 type OrdersPageProps = {
   orders: Order[];
-  notifications: Notification[];
   latest: Order | null;
   loading: boolean;
   error: string | null;
-  busy: boolean;
   onRetry: () => void;
-  onStatusChange: (orderId: number, status: string) => void;
   onRebuild: (order: Order) => void;
 };
 
@@ -23,18 +19,13 @@ const SHOWN = 6;
 
 export function OrdersPage({
   orders,
-  notifications,
   latest,
   loading,
   error,
-  busy,
   onRetry,
-  onStatusChange,
   onRebuild,
 }: OrdersPageProps) {
-  const [allNotifications, setAllNotifications] = useState(false);
   const [allOrders, setAllOrders] = useState(false);
-  const visible = allNotifications ? notifications : notifications.slice(0, SHOWN);
 
   return (
     <>
@@ -44,10 +35,9 @@ export function OrdersPage({
             <OrderResult order={latest} onRebuild={onRebuild} />
           ) : (
             <>
-              <h1 className="title h-section">Pedidos</h1>
+              <h1 className="title h-section">Meus pedidos</h1>
               <p className="quiet mt-5 max-w-[52ch] text-lg">
-                Mude o status de um pedido e o Observer do backend registra dois avisos: um e-mail
-                simulado e uma entrada no painel.
+                O andamento de cada compra feita neste navegador.
               </p>
             </>
           )}
@@ -92,7 +82,7 @@ export function OrdersPage({
             ) : orders.length === 0 ? (
               <EmptyState
                 title="Nenhum pedido ainda"
-                description="Finalize uma compra para acompanhar o pedido e as mudanças de status aqui."
+                description="Finalize uma compra para acompanhar o andamento aqui."
                 action={
                   <a href="#produtos" className="btn btn-buy">
                     Escolher peças
@@ -101,8 +91,19 @@ export function OrdersPage({
               />
             ) : (
               <>
+                {error && (
+                  <div
+                    role="alert"
+                    className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-[color:var(--rule)] py-4"
+                  >
+                    <p className="alert-text font-medium">Nem todos os pedidos foram atualizados.</p>
+                    <button type="button" className="btn btn-line min-h-[44px]" onClick={onRetry}>
+                      Tentar de novo
+                    </button>
+                  </div>
+                )}
                 {(allOrders ? orders : orders.slice(0, SHOWN)).map((order) => (
-                  <OrderCard key={order.id} order={order} busy={busy} onStatusChange={onStatusChange} />
+                  <OrderCard key={order.id} order={order} />
                 ))}
                 {orders.length > SHOWN && (
                   <button
@@ -118,34 +119,15 @@ export function OrdersPage({
             )}
           </div>
 
-          <aside className="lg:col-span-4 lg:pl-8" aria-labelledby="avisos-title">
+          <aside className="lg:col-span-4 lg:pl-8" aria-labelledby="acesso-title">
             <div className="lg:sticky lg:top-24">
-              <h2 id="avisos-title" className="title pb-6 text-[clamp(1.75rem,2.8vw,2.5rem)]">
-                Avisos do Observer
+              <h2 id="acesso-title" className="title pb-6 text-[clamp(1.75rem,2.8vw,2.5rem)]">
+                Só neste navegador
               </h2>
-              {notifications.length === 0 ? (
-                <p className="quiet border-t border-[color:var(--rule)] pt-4">
-                  Os avisos simulados aparecem quando um pedido muda de status.
-                </p>
-              ) : (
-                <>
-                  <ul>
-                    {visible.map((notification) => (
-                      <NotificationCard key={notification.id} notification={notification} />
-                    ))}
-                  </ul>
-                  {notifications.length > SHOWN && (
-                    <button
-                      type="button"
-                      className="btn btn-line mt-4"
-                      aria-expanded={allNotifications}
-                      onClick={() => setAllNotifications((value) => !value)}
-                    >
-                      {allNotifications ? "Mostrar menos" : `Ver todos os ${notifications.length} avisos`}
-                    </button>
-                  )}
-                </>
-              )}
+              <p className="quiet border-t border-[color:var(--rule)] pt-4">
+                Não há cadastro. Os pedidos não aparecem em outro aparelho e somem daqui se você
+                limpar os dados do navegador.
+              </p>
             </div>
           </aside>
         </div>

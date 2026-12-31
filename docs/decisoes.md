@@ -244,3 +244,36 @@ A `main` recebeu a loja nova e uma correção de estoque enquanto as fases andav
 | Cancelado é definitivo | Reativar, como na `main`: a cobrança já foi encerrada ou estornada, e o pedido voltaria sem pagamento |
 | Manter o visual do README e trocar o conteúdo | Manter os cinco padrões: o README descreveria classes que não existem mais |
 | Relatar o que falta na loja | Abrir `/orders` sem token: qualquer visitante leria nome, e-mail e endereço dos clientes |
+
+## Acompanhamento do pedido pelo cliente
+
+| Decisão | Alternativa descartada |
+|---------|------------------------|
+| Código aleatório por pedido (122 bits) | Número do pedido e e-mail: o número é sequencial, e o e-mail é fácil de descobrir |
+| Sem cadastro | Conta de cliente: obrigaria a criar senha para comprar |
+| Código em um cabeçalho | No endereço: ficaria nos logs do servidor e no histórico do navegador |
+| Resposta sem nome, e-mail e endereço | Pedido completo: um código vazado revelaria onde a pessoa mora |
+| Código em texto no banco | Hash: repetir a compra não poderia devolvê-lo, e quem lê o banco já vê o pedido |
+| `Cache-Control: no-store` | Sem o cabeçalho: o endereço é igual para todos, e um cache poderia entregar o pedido de outra pessoa |
+
+**Limitações:** quem perde o código perde o acesso, porque o e-mail da loja é simulado. O código não expira nem pode ser trocado. Pedidos anteriores ganharam um código na migração, mas os clientes deles não o conhecem.
+
+## Loja: "Meus pedidos"
+
+| Decisão | Alternativa descartada |
+|---------|------------------------|
+| Guardar os códigos no navegador, e não os pedidos | Guardar o pedido inteiro: ficaria desatualizado e deixaria mais dados no aparelho |
+| Mesma `Idempotency-Key` enquanto a resposta for incerta (rede ou 5xx) | Chave por clique: a nova tentativa criaria outro pedido |
+| Avisar e deixar a pessoa repetir | Repetir sozinha: uma compra sairia sem a pessoa pedir de novo |
+| Enviar o total que a pessoa viu | Confiar no preço do carrinho: ele pode ter mudado desde então |
+| Conta do carrinho em centavos inteiros | Ponto flutuante: 5% de R$ 6.899,90 dá meio centavo, e a tela podia divergir da cobrança |
+| Vitrine e pedidos carregam separados | Juntos: uma consulta lenta de pedidos escondia a vitrine inteira |
+| Teste no navegador, contra a API real | API simulada: não teria acusado o 401 que quebrou a aba Pedidos |
+
+Oito proteções foram retiradas, uma de cada vez. Sete fizeram um teste falhar; a oitava, o total esperado, nem compila sem o campo. Uma delas escapou na primeira rodada e revelou um defeito: se só parte dos pedidos carregasse, a página não avisava.
+
+**Limitações:**
+
+- Fechar a página entre enviar a compra e receber a resposta perde o código, embora o pedido possa existir.
+- Mudar o carrinho depois de uma resposta incerta conta como outra compra. A tela avisa para repetir sem mudar.
+- Quem usa o mesmo navegador vê os mesmos pedidos.

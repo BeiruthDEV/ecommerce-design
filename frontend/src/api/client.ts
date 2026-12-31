@@ -1,9 +1,18 @@
-import type { Notification, Order, PaymentMethod, Product } from "../types";
+import type { Order, PaymentMethod, Product } from "../types";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 
 /** A API não respondeu (fora do ar, CORS, rede). Diferente de um erro que ela devolveu. */
 export class ConnectionError extends Error {}
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
 
 type ValidationIssue = { loc?: (string | number)[]; msg?: string };
 
@@ -44,30 +53,31 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 
   if (!response.ok) {
     const error = await response.json().catch(() => null);
-    throw new Error(readDetail(error?.detail));
+    throw new ApiError(readDetail(error?.detail), response.status);
   }
 
   return response.json() as Promise<T>;
 }
 
+export type Purchase = {
+  customer_name: string;
+  customer_email: string;
+  address: string;
+  payment_method: PaymentMethod;
+  items: { product_id: number; quantity: number }[];
+  /** O total que a pessoa viu. Se o preço mudou, a API recusa em vez de cobrar outro valor. */
+  expected_total: number;
+};
+
 export const api = {
   listProducts: () => request<Product[]>("/products"),
-  checkout: (payload: {
-    customer_name: string;
-    customer_email: string;
-    address: string;
-    payment_method: PaymentMethod;
-    items: { product_id: number; quantity: number }[];
-  }) =>
-    request<Order>("/checkout", {
+  /** Repetir com a mesma `key` devolve o mesmo pedido, sem cobrar de novo. */
+  checkout: (purchase: Purchase, key: string) =>
+    request<Order & { tracking_code: string }>("/checkout", {
       method: "POST",
-      body: JSON.stringify(payload),
+      headers: { "Idempotency-Key": key },
+      body: JSON.stringify(purchase),
     }),
-  listOrders: () => request<Order[]>("/orders"),
-  updateOrderStatus: (orderId: number, status: string) =>
-    request<Order>(`/orders/${orderId}/status`, {
-      method: "PATCH",
-      body: JSON.stringify({ status }),
-    }),
-  listNotifications: () => request<Notification[]>("/notifications"),
+  trackOrder: (code: string) =>
+    request<Order>("/tracking", { headers: { "Tracking-Code": code } }),
 };

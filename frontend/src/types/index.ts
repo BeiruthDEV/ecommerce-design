@@ -39,11 +39,15 @@ export type OrderItem = {
   unit_price: number;
 };
 
+export type Refund = {
+  amount: number;
+  created_at: string;
+  done_at: string | null;
+};
+
+/** O pedido como o cliente o acompanha. */
 export type Order = {
   id: number;
-  customer_name: string;
-  customer_email: string;
-  address: string;
   payment_method: string;
   payment_status: string;
   payment_details: string;
@@ -53,13 +57,7 @@ export type Order = {
   discount: number;
   total: number;
   created_at: string;
+  reserved_until: string;
   items: OrderItem[];
-};
-
-export type Notification = {
-  id: number;
-  order_id: number;
-  channel: string;
-  message: string;
-  created_at: string;
+  refunds: Refund[];
 };

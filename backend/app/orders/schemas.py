@@ -43,13 +43,12 @@ class RefundResponse(BaseModel):
     done_at: datetime | None
 
 
-class OrderResponse(BaseModel):
+class TrackingResponse(BaseModel):
+    """O que o código de acompanhamento mostra: nada que identifique o comprador."""
+
     model_config = ConfigDict(from_attributes=True)
 
     id: int
-    customer_name: str
-    customer_email: str
-    address: str
     payment_method: str
     payment_status: str
     payment_details: str
@@ -61,9 +60,19 @@ class OrderResponse(BaseModel):
     created_at: datetime
     reserved_until: datetime
     delivered_at: datetime | None
-    restock_pending: bool
     items: list[OrderItemResponse]
     refunds: list[RefundResponse]
+
+
+class OrderResponse(TrackingResponse):
+    customer_name: str
+    customer_email: str
+    address: str
+    restock_pending: bool
+
+
+class CheckoutResponse(OrderResponse):
+    tracking_code: str = Field(description="Guarde: da acesso ao pedido em GET /tracking")
 
 
 class OrderStatusUpdate(BaseModel):

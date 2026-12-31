@@ -64,6 +64,11 @@ class Order(Base):
     payment_key: Mapped[str] = mapped_column(
         String(36), nullable=False, unique=True, default=lambda: str(uuid.uuid4())
     )
+    # Quem tem este código vê o pedido. Fica em texto, e não em hash, porque repetir a
+    # compra precisa devolvê-lo, e quem lê o banco já vê o pedido inteiro.
+    tracking_code: Mapped[str] = mapped_column(
+        String(36), nullable=False, unique=True, default=lambda: str(uuid.uuid4())
+    )
     reserved_until: Mapped[datetime] = mapped_column(Timestamp, nullable=False)
     # Chave enviada pelo cliente: repetir a mesma compra devolve o mesmo pedido.
     idempotency_key: Mapped[str | None] = mapped_column(String(100), nullable=True, unique=True)

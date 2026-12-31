@@ -2,17 +2,15 @@ import { useId } from "react";
 
 import { currency, formatDateTime, ptBR } from "../lib/format";
 import { kindOf, type Kind } from "../lib/media";
-import { methodName, paymentCode, STATUSES, STEPS } from "../lib/order";
+import { methodName, paymentCode, paymentStatus, STEPS } from "../lib/order";
 import type { Order } from "../types";
 import { Pile } from "./Pile";
 
 type OrderCardProps = {
   order: Order;
-  busy: boolean;
-  onStatusChange: (orderId: number, status: string) => void;
 };
 
-export function OrderCard({ order, busy, onStatusChange }: OrderCardProps) {
+export function OrderCard({ order }: OrderCardProps) {
   const id = useId();
   const kinds = order.items
     .map((item) => kindOf(item.product_name))
@@ -42,24 +40,8 @@ export function OrderCard({ order, busy, onStatusChange }: OrderCardProps) {
             </p>
           </div>
 
-          <div className="mt-7 grid gap-x-8 gap-y-5 sm:grid-cols-[1fr_auto] sm:items-end">
+          <div className="mt-7">
             <StatusTrack status={order.status} />
-            <label className="flex items-center gap-3 sm:block">
-              <span className="quiet block text-note leading-tight sm:mb-1.5">Mudar status</span>
-              <select
-                className="select"
-                value={order.status}
-                disabled={busy}
-                aria-label={`Mudar status do pedido ${order.id}`}
-                onChange={(event) => onStatusChange(order.id, event.target.value)}
-              >
-                {STATUSES.map((status) => (
-                  <option key={status} value={status}>
-                    {status}
-                  </option>
-                ))}
-              </select>
-            </label>
           </div>
 
           <ul className="num mt-8">
@@ -85,21 +67,30 @@ export function OrderCard({ order, busy, onStatusChange }: OrderCardProps) {
             <div>
               <dt className="quiet">Pagamento simulado</dt>
               <dd className="num mt-1 break-words font-medium">
-                {methodName(order.payment_method)}, {ptBR(order.payment_status)}
-                <span className="mt-0.5 block font-normal">{code ?? ptBR(order.payment_details)}</span>
+                {methodName(order.payment_method)}, {paymentStatus(order)}
+                {code && (
+                  <span className="mt-0.5 block font-normal">
+                    {code}
+                    <br />
+                    Pague até {formatDateTime(order.reserved_until)}
+                  </span>
+                )}
+                {order.payment_status === "recusado" && (
+                  <span className="mt-0.5 block font-normal">{ptBR(order.payment_details)}</span>
+                )}
               </dd>
             </div>
-            <div>
-              <dt className="quiet">Entrega</dt>
-              <dd className="mt-1 break-words font-medium">
-                {order.customer_name}
-                <span className="mt-0.5 block font-normal">
-                  {order.address}
-                  <br />
-                  {order.customer_email}
-                </span>
-              </dd>
-            </div>
+            {order.refunds.length > 0 && (
+              <div>
+                <dt className="quiet">Estorno</dt>
+                {order.refunds.map((refund) => (
+                  <dd key={refund.created_at} className="num mt-1 font-medium">
+                    {currency.format(refund.amount)},{" "}
+                    {refund.done_at ? `feito em ${formatDateTime(refund.done_at)}` : "em andamento"}
+                  </dd>
+                ))}
+              </div>
+            )}
           </dl>
         </div>
       </div>
@@ -107,13 +98,19 @@ export function OrderCard({ order, busy, onStatusChange }: OrderCardProps) {
   );
 }
 
+const PICKING = "Em separacao";
+
 function StatusTrack({ status }: { status: string }) {
   if (status === "Cancelado") {
     return <p className="alert-text text-lg font-semibold leading-tight">Cancelado</p>;
   }
-  const current = STEPS.indexOf(status);
+  if (!STEPS.includes(status) && status !== PICKING) {
+    return <p className="text-lg font-semibold leading-tight">{ptBR(status)}</p>;
+  }
+  // A separação é opcional: em vez de um passo que alguns pedidos pulam, troca o nome de "Pago".
+  const current = STEPS.indexOf(status === PICKING ? "Pago" : status);
   return (
-    <ol className="track text-note leading-tight" aria-label={`Status: ${status}`}>
+    <ol className="track text-note leading-tight" aria-label={`Status: ${ptBR(status)}`}>
       {STEPS.map((step, index) => (
         <li
           key={step}
@@ -122,7 +119,7 @@ function StatusTrack({ status }: { status: string }) {
           aria-current={index === current ? "step" : undefined}
           className={index === current ? "font-semibold" : "quiet"}
         >
-          {step}
+          {index === current ? ptBR(status) : step}
         </li>
       ))}
     </ol>
