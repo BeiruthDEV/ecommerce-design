@@ -43,7 +43,7 @@ O que melhoraria a loja: fotos reais dos cinco produtos (três ângulos, fundo n
 
 ## Comportamento preservado e corrigido
 
-O redesenho não mudou endpoints, payloads, regras de frete e desconto, formas de pagamento nem avisos. A API mudou depois, em outro trabalho; o que a loja precisa acompanhar está em [`api-changes.md`](api-changes.md). No frontend mudou:
+O redesenho não mudou endpoints, payloads, regras de frete e desconto, formas de pagamento nem avisos. A API mudou depois, e a loja a acompanhou: a aba Pedidos virou "Meus pedidos", sem mudança de status nem avisos. Veja [`api-changes.md`](api-changes.md). No frontend mudou:
 
 - Cartão recusado não aparece mais como pedido criado com sucesso.
 - Erro de validação da API (422) vira texto legível.
