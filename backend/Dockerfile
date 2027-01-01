@@ -11,6 +11,7 @@ COPY alembic.ini .
 COPY migrations migrations
 COPY app app
 COPY gateway_sim gateway_sim
+COPY demo demo
 
 RUN useradd --system app
 USER app

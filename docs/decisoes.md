@@ -277,3 +277,15 @@ Oito proteções foram retiradas, uma de cada vez. Sete fizeram um teste falhar;
 - Fechar a página entre enviar a compra e receber a resposta perde o código, embora o pedido possa existir.
 - Mudar o carrinho depois de uma resposta incerta conta como outra compra. A tela avisa para repetir sem mudar.
 - Quem usa o mesmo navegador vê os mesmos pedidos.
+
+## Demonstração online
+
+Passo a passo e limites em [`deploy.md`](deploy.md).
+
+| Decisão | Alternativa descartada |
+|---------|------------------------|
+| Render para API e loja, Neon para o banco | Banco gratuito do Render: é apagado 30 dias depois de criado |
+| API, worker e gateway num servidor só | Um servidor por parte: o Render não tem worker gratuito |
+| Gateway escutando só dentro do servidor | Publicado: as rotas `/sim` deixariam qualquer um "pagar" um Pix |
+| Repor o estoque quando acaba, como ajuste no livro | Apagar o banco de tempos em tempos: o visitante perderia o pedido |
+| Aceitar a demora da primeira visita | Manter acordado com um robô: gastaria a cota do banco |
