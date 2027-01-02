@@ -4,4 +4,5 @@
 !migrations
 !app
 !gateway_sim
+!demo
 **/__pycache__

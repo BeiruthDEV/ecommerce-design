@@ -25,6 +25,8 @@ jobs:
         run: docker compose up --build --detach --wait
       - name: API responde com os produtos do seed
         run: curl --fail --silent --show-error http://localhost:8000/products/1
+      - name: A imagem contém o que a demonstração publicada executa
+        run: docker compose run --rm --no-deps api python -c "import demo.start, demo.restock"
       - run: cp .env.example .env
       - run: python -m pytest
       - if: failure()

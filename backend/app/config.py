@@ -18,7 +18,22 @@ def _required(name: str) -> str:
     return value
 
 
-DATABASE_URL = _required("DATABASE_URL")
+def database_url(value: str) -> str:
+    """Provedores de banco entregam "postgresql://"; o SQLAlchemy precisa saber o driver."""
+    for prefix in ("postgres://", "postgresql://"):
+        if value.startswith(prefix):
+            return "postgresql+psycopg://" + value.removeprefix(prefix)
+    return value
+
+
+def origins(value: str) -> list[str]:
+    """Endereços de onde o navegador pode chamar a API, separados por vírgula."""
+    listed = [origin.strip().rstrip("/") for origin in value.split(",") if origin.strip()]
+    return listed or ["http://localhost:5173", "http://127.0.0.1:5173"]
+
+
+DATABASE_URL = database_url(_required("DATABASE_URL"))
+FRONTEND_ORIGINS = origins(os.getenv("FRONTEND_ORIGINS", ""))
 ADMIN_TOKEN = _required("ADMIN_TOKEN")
 
 GATEWAY_URL = _required("GATEWAY_URL")
