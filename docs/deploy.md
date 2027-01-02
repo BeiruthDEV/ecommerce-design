@@ -24,6 +24,6 @@ Confira o preço e os limites antes, porque mudam.
 - **O gateway esquece tudo ao reiniciar.** O estorno de um pedido pago antes do reinício fica tentando para sempre. Só o administrador estorna, então o visitante não percebe.
 - **Pix e boleto não são pagos.** Ficam pendentes até a reserva expirar.
 - **O estoque se repõe sozinho**, como ajuste no livro, quando um produto fica com menos de 5 unidades.
-- **Qualquer pessoa pode comprar, sem limite por visitante.** Nome, e-mail e endereço digitados ficam no banco. Não use dados reais, e apague o banco de vez em quando.
+- **Qualquer pessoa pode comprar, sem limite por visitante.** Nome, e-mail e endereço digitados ficam no banco. O carrinho pede dados inventados, mas nada impede dados reais: apague o banco de vez em quando.
 
 Para abrir as rotas administrativas em `/docs`, use o `ADMIN_TOKEN` que o Render gerou. Não o publique.

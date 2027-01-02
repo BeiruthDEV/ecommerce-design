@@ -176,6 +176,9 @@ export function CartPage({
               Preencher com dados de demonstração
             </button>
           </div>
+          <p className="quiet mb-6">
+            Loja de demonstração. Use dados inventados: o que você digitar fica gravado.
+          </p>
           <div className="grid gap-6 sm:grid-cols-2">
             <Field {...fieldProps("customer_name")} label="Nome" autoComplete="name" />
             <Field

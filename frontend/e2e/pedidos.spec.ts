@@ -252,3 +252,17 @@ test("dados estragados no navegador não derrubam a loja", async ({ page }) => {
   await page.goto("/#/pedidos");
   await expect(page.getByText("Nenhum pedido ainda")).toBeVisible();
 });
+
+test("o carrinho pede dados inventados antes de a pessoa digitar", async ({ page }) => {
+  await page.goto("/");
+  await page
+    .locator("#produtos")
+    .getByRole("button", { name: "Adicionar Headset ao carrinho" })
+    .first()
+    .click();
+  await page.getByRole("link", { name: /^Carrinho/ }).first().click();
+
+  await expect(page.getByRole("region", { name: "Entrega" })).toContainText(
+    "Use dados inventados: o que você digitar fica gravado.",
+  );
+});
